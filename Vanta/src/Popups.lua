@@ -34,17 +34,23 @@ return function(V)
         end
     end
 
-    function V.ViewportSize()
+    -- The area the UI can actually use: the ScreenGui's size, which leaves out the top bar and
+    -- phone notches / safe areas (the camera viewport doesn't).
+    function V.ScreenSize()
+        local Gui = V.ScreenGui
+        if Gui and Gui.AbsoluteSize.X > 0 and Gui.AbsoluteSize.Y > 0 then
+            return Gui.AbsoluteSize
+        end
         local Camera = workspace.CurrentCamera
         return if Camera then Camera.ViewportSize else Vector2.new(1920, 1080)
     end
+    V.ViewportSize = V.ScreenSize
 
-    -- Picks a scale from the screen height: 1x around 900px, up to 1.25x on big screens, and
-    -- never below 0.9x so text stays readable on phones. A window that doesn't fit at that
-    -- scale gets smaller instead of shrinking everything.
+    -- Picks a scale from the screen height: 1x around 900px, up to 1.25x on big screens, down
+    -- to 0.75x on phones. The window also never takes more than 88% of the screen.
     function V:AutoScale()
-        local Height = V.ViewportSize().Y
-        V:SetScale(math.clamp(math.floor(Height / 900 * 20) / 20, 0.9, 1.25))
+        local Height = V.ScreenSize().Y
+        V:SetScale(math.clamp(math.floor(Height / 900 * 20) / 20, 0.75, 1.25))
     end
 
     --// ScreenGui (made on first use) \\--
@@ -70,13 +76,14 @@ return function(V)
         V.ScreenGui = Gui
 
         -- Popups and notifications sit above the window.
+        -- Not scaled itself: a UIScale on a full-screen frame scales it from its corner and
+        -- pushes things off screen. Each popup / the notification stack has its own.
         V.PopupLayer = V.Create("Frame", {
             BackgroundTransparency = 1,
             Size = UDim2.fromScale(1, 1),
             ZIndex = 50,
             Parent = Gui,
         })
-        NewScale(V.PopupLayer)
 
         -- Re-running the script replaces the old copy.
         local Env = getgenv()
@@ -106,19 +113,21 @@ return function(V)
     end
 
     -- Puts Frame (a child of V.PopupLayer) under Anchor, or above it if there's no room below.
+    -- Works in screen pixels: the popup's own UIScale grows it from its top left corner.
     function V.PlacePopup(Frame, Anchor)
         local Scale = V.Scale
         local Position, Size = Anchor.AbsolutePosition, Anchor.AbsoluteSize
-        local Screen = V.ScreenGui.AbsoluteSize / Scale
-        local Width, Height = Frame.Size.X.Offset, Frame.Size.Y.Offset
+        local Screen = V.ScreenGui.AbsoluteSize
+        local Width, Height = Frame.Size.X.Offset * Scale, Frame.Size.Y.Offset * Scale
+        local Gap = 6 * Scale
 
-        local X = Position.X / Scale + (Size.X / Scale - Width) -- right-aligned with the anchor
+        local X = Position.X + Size.X - Width -- right-aligned with the anchor
         if Frame:GetAttribute("AlignLeft") then
-            X = Position.X / Scale
+            X = Position.X
         end
-        local Y = (Position.Y + Size.Y) / Scale + 6
+        local Y = Position.Y + Size.Y + Gap
         if Y + Height > Screen.Y - 8 then
-            Y = Position.Y / Scale - Height - 6
+            Y = Position.Y - Height - Gap
         end
         X = math.clamp(X, 8, math.max(8, Screen.X - Width - 8))
         Y = math.clamp(Y, 8, math.max(8, Screen.Y - Height - 8))
@@ -142,6 +151,7 @@ return function(V)
             ZIndex = 60,
             Parent = V.PopupLayer,
         })
+        NewScale(Frame)
         V.Corner(Frame, 10)
         V.Stroke(Frame, "ElementStroke")
         return Frame

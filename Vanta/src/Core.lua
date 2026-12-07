@@ -235,8 +235,36 @@ return function(V)
         end
     end
     if not Icons then
-        warn("[Vanta] couldn't load the icon pack; icons won't show")
+        warn("[Vanta] couldn't load the icon pack; only the built-in icons will show")
     end
+
+    -- Built-in icons, so the library's own buttons always have icons even if the icon pack can't
+    -- be downloaded. { sprite sheet, width, height, x, y } from lucide-roblox-direct.
+    local BuiltinIcons = {
+        ["bell"] = { "rbxassetid://136111683851629", 24, 24, 100, 325 },
+        ["bell-off"] = { "rbxassetid://136111683851629", 24, 24, 175, 250 },
+        ["bell-ring"] = { "rbxassetid://136111683851629", 24, 24, 125, 300 },
+        ["check"] = { "rbxassetid://136111683851629", 24, 24, 175, 450 },
+        ["chevron-down"] = { "rbxassetid://136111683851629", 24, 24, 625, 25 },
+        ["eye-off"] = { "rbxassetid://136111683851629", 24, 24, 200, 650 },
+        ["layout-grid"] = { "rbxassetid://136111683851629", 24, 24, 900, 175 },
+        ["layout-template"] = { "rbxassetid://136111683851629", 24, 24, 800, 275 },
+        ["lock"] = { "rbxassetid://136111683851629", 24, 24, 300, 800 },
+        ["lock-open"] = { "rbxassetid://136111683851629", 24, 24, 325, 775 },
+        ["minus"] = { "rbxassetid://136111683851629", 24, 24, 450, 725 },
+        ["monitor"] = { "rbxassetid://136111683851629", 24, 24, 825, 375 },
+        ["move-diagonal-2"] = { "rbxassetid://136111683851629", 24, 24, 300, 900 },
+        ["plus"] = { "rbxassetid://136111683851629", 24, 24, 500, 825 },
+        ["search"] = { "rbxassetid://136111683851629", 24, 24, 650, 825 },
+        ["settings"] = { "rbxassetid://136111683851629", 24, 24, 825, 675 },
+        ["toggle-left"] = { "rbxassetid://135883070486325", 24, 24, 100, 200 },
+        ["toggle-right"] = { "rbxassetid://135883070486325", 24, 24, 75, 225 },
+        ["x"] = { "rbxassetid://135883070486325", 24, 24, 450, 100 },
+        ["sliders-horizontal"] = { "rbxassetid://136111683851629", 24, 24, 800, 775 },
+        ["folder"] = { "rbxassetid://136111683851629", 24, 24, 800, 150 },
+        ["palette"] = { "rbxassetid://136111683851629", 24, 24, 425, 825 },
+        ["power"] = { "rbxassetid://136111683851629", 24, 24, 925, 425 },
+    }
 
     function V.GetIcon(Icon)
         if Icon == nil then
@@ -253,6 +281,14 @@ return function(V)
             if Ok and Result then
                 return Result
             end
+        end
+        local Builtin = BuiltinIcons[Icon]
+        if Builtin then
+            return {
+                Url = Builtin[1],
+                ImageRectSize = Vector2.new(Builtin[2], Builtin[3]),
+                ImageRectOffset = Vector2.new(Builtin[4], Builtin[5]),
+            }
         end
         return nil
     end
