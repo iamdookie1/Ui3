@@ -144,7 +144,7 @@ return function(V)
             local Count = math.clamp(Shown, 1, MaxRows)
             local ListHeight = Count * RowHeight + (Count - 1) * 2
             List.Size = UDim2.new(1, 0, 0, ListHeight)
-            local Width = math.floor(Box.AbsoluteSize.X / V.Scale)
+            local Width = math.floor(Box.AbsoluteSize.X / V.Scale) -- popups have their own scale
             Popup.Size = UDim2.fromOffset(Width, ListHeight + 12 + (if Search then 34 else 0))
         end
 

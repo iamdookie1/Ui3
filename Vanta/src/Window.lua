@@ -568,12 +568,13 @@ return function(V)
 
         -- Phones: a small round button that opens and closes the window. Drag it to move it.
         if V.IsMobile or Info.ToggleButton then
-            -- Top center: the empty middle of the window's top bar, so it never covers anything.
+            -- In the left margin, halfway down: the window never covers it (it takes at most 88%
+            -- of the screen) and it stays clear of Roblox's own buttons at the top.
             local Toggle = V.Create("TextButton", {
-                AnchorPoint = Vector2.new(0.5, 0),
+                AnchorPoint = Vector2.new(0, 0.5),
                 BackgroundColor3 = "Background",
                 BackgroundTransparency = 0,
-                Position = UDim2.new(0.5, 0, 0, 8),
+                Position = UDim2.new(0, 6, 0.5, 0),
                 Size = UDim2.fromOffset(44, 44),
                 Parent = Gui,
             })
@@ -608,7 +609,7 @@ return function(V)
         Window.DesignSize = Size
         Window.Size = Size
         function Window:Fit()
-            local Room = (V.ViewportSize() - Vector2.new(24, 24)) / V.Scale
+            local Room = V.ScreenSize() * 0.88 / V.Scale
             Window.Size = Vector2.new(math.floor(math.min(Size.X, Room.X)), math.floor(math.min(Size.Y, Room.Y)))
             Root.Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y)
         end
@@ -621,16 +622,14 @@ return function(V)
         else
             Window:Fit()
         end
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            V:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), function()
-                if V.AutoScaleEnabled then
-                    V:AutoScale()
-                else
-                    Window:Fit()
-                end
-            end)
-        end
+        -- Follow the usable screen area (rotation, resizing the Roblox window).
+        V:Connect(Gui:GetPropertyChangedSignal("AbsoluteSize"), function()
+            if V.AutoScaleEnabled then
+                V:AutoScale()
+            else
+                Window:Fit()
+            end
+        end)
 
         function Window:Destroy()
             V:Unload()

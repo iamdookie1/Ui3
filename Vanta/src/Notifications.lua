@@ -19,12 +19,15 @@ return function(V)
             return Holder
         end
         V.GetGui()
+        -- Sized by its cards and scaled from the corner it's pinned to.
         Holder = V.Create("Frame", {
+            AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
-            Size = UDim2.new(0, 280, 1, -32),
+            Size = UDim2.fromOffset(280, 0),
             ZIndex = 80,
             Parent = V.PopupLayer,
         })
+        V.NewScale(Holder)
         HolderList = V.List(Holder, 8)
         Place()
         return Holder
@@ -40,6 +43,8 @@ return function(V)
     end
 
     local Order = 0
+    local Shown = {} -- oldest first
+    local MaxShown = 5
 
     -- V:Notify({ Title, Content, Duration = 4, Icon })  or  V:Notify("Title", "Content", Duration)
     function V:Notify(Info, Content, Duration)
@@ -144,6 +149,10 @@ return function(V)
                 return
             end
             Closed = true
+            local Index = table.find(Shown, Notification)
+            if Index then
+                table.remove(Shown, Index)
+            end
             local Fade = V.Tween(Card, { BackgroundTransparency = 1 }, V.FastTween)
             V.Tween(CardStroke, { Transparency = 1 }, V.FastTween)
             V.Tween(Title, { TextTransparency = 1 }, V.FastTween)
@@ -154,6 +163,13 @@ return function(V)
             Fade.Completed:Connect(function()
                 Card:Destroy()
             end)
+        end
+
+        -- Too many at once: the oldest go first (fewer on short screens).
+        table.insert(Shown, Notification)
+        local Limit = if V.ScreenSize().Y < 500 then 3 else MaxShown
+        while #Shown > Limit do
+            Shown[1]:Close()
         end
 
         local Time = tonumber(Info.Duration or Info.Time) or 4
