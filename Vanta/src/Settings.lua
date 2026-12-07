@@ -1,0 +1,172 @@
+-- Settings: Window:AddSettingsTab() builds a ready-made tab with the menu key, scale,
+-- notification position, colors, configs and unload. Everything in it is saved in configs.
+return function(V)
+    V.WindowMethods = V.WindowMethods or {}
+
+    local ThemeColors = {
+        { Key = "Background", Text = "Background" },
+        { Key = "Card", Text = "Cards" },
+        { Key = "Accent", Text = "Accent" },
+        { Key = "Stroke", Text = "Borders" },
+        { Key = "Text", Text = "Text" },
+    }
+
+    -- Window:AddSettingsTab({ Title = "Settings", Icon = "settings" })
+    function V.WindowMethods:AddSettingsTab(Info)
+        Info = Info or {}
+        local Window = self
+        local Tab = Window:AddTab(Info.Title or "Settings", Info.Icon or "settings")
+        V:SetConfigFolder(Window.Title)
+
+        --// Interface \\--
+        local Interface = Tab:AddSection({ Title = "Interface", Description = "Opening and sizing the window", Side = "Left" })
+        Interface:AddKeybind("Vanta_MenuKey", {
+            Text = "Menu key",
+            Default = Window.Keybind.Name,
+            Mode = "Press",
+            ChangedCallback = function(Key)
+                if Key ~= "None" then
+                    Window:SetKeybind(Key)
+                end
+            end,
+        })
+        -- The scale slider only works with "Fit to screen" off.
+        local ScaleSlider
+        Interface:AddToggle("Vanta_AutoScale", {
+            Text = "Fit to screen",
+            Default = V.AutoScaleEnabled,
+            Callback = function(Value)
+                V.AutoScaleEnabled = Value
+                ScaleSlider:SetDisabled(Value)
+                if Value then
+                    V:AutoScale(Window.DesignSize)
+                else
+                    V:SetScale(ScaleSlider.Value / 100)
+                end
+            end,
+        })
+        ScaleSlider = Interface:AddSlider("Vanta_Scale", {
+            Text = "Scale",
+            Min = 60,
+            Max = 150,
+            Default = math.floor(V.Scale * 20 + 0.5) * 5,
+            Increment = 5,
+            Suffix = "%",
+            Disabled = V.AutoScaleEnabled,
+            Callback = function(Value)
+                if not V.AutoScaleEnabled then
+                    V:SetScale(Value / 100)
+                end
+            end,
+        })
+
+        --// Notifications \\--
+        local Notifications = Tab:AddSection({ Title = "Notifications", Description = "Where they show up", Side = "Right" })
+        Notifications:AddDropdown("Vanta_NotifyPosition", {
+            Text = "Corner",
+            Values = V.NotifyPositions,
+            Default = V.NotifyPosition,
+            Callback = function(Value)
+                if Value then
+                    V:SetNotifyPosition(Value)
+                end
+            end,
+        })
+        Notifications:AddButton("Send a test", function()
+            V:Notify({ Title = "Test", Content = "This is where notifications show up.", Icon = "bell", Duration = 3 })
+        end)
+
+        --// Appearance \\--
+        local Appearance = Tab:AddSection({ Title = "Appearance", Description = "Colors, saved with your config", Side = "Right" })
+        for _, Entry in ThemeColors do
+            Appearance:AddColorPicker("Vanta_Color_" .. Entry.Key, {
+                Text = Entry.Text,
+                Default = V.Theme[Entry.Key],
+                Callback = function(Color)
+                    V:SetTheme({ [Entry.Key] = Color })
+                end,
+            })
+        end
+        Appearance:AddButton("Reset colors", function()
+            V:ResetTheme()
+            for _, Entry in ThemeColors do
+                local Picker = V.Flags["Vanta_Color_" .. Entry.Key]
+                if Picker then
+                    Picker:SetValue(V.DefaultTheme[Entry.Key], true)
+                end
+            end
+        end)
+
+        --// Configs \\--
+        local Configs = Tab:AddSection({ Title = "Configs", Description = "Save and load your settings", Side = "Left" })
+        if not V.HasFiles() then
+            Configs:AddLabel({ Text = "Your executor can't save files, so configs are off.", Color = "SubText" })
+        else
+            V:IgnoreFlag("Vanta_ConfigName", "Vanta_ConfigList")
+            local NameBox = Configs:AddInput("Vanta_ConfigName", { Text = "Name", Placeholder = "my config" })
+            local List = Configs:AddDropdown("Vanta_ConfigList", { Text = "Saved configs", Values = V:GetConfigs(), AllowNone = true })
+            local AutoloadLabel = Configs:AddLabel({ Text = "", Color = "SubText" })
+
+            local function RefreshAutoload()
+                AutoloadLabel:SetText("Autoload: " .. (V:GetAutoload() or "none"))
+            end
+            local function Selected()
+                return List.Value or (if NameBox.Value ~= "" then NameBox.Value else nil)
+            end
+            local function Refresh()
+                List:SetValues(V:GetConfigs())
+                RefreshAutoload()
+            end
+
+            Configs:AddButton("Save", function()
+                local Name = if NameBox.Value ~= "" then NameBox.Value else List.Value
+                if not Name then
+                    V:Notify({ Title = "Configs", Content = "Type a name first.", Duration = 3 })
+                    return
+                end
+                local Ok, Err = V:SaveConfig(Name)
+                V:Notify({ Title = "Configs", Content = if Ok then "Saved " .. Name else "Couldn't save: " .. tostring(Err), Duration = 3 })
+                Refresh()
+                List:SetValue(Name, true)
+            end)
+            Configs:AddButton("Load", function()
+                local Name = Selected()
+                local Ok, Err = V:LoadConfig(Name or "")
+                V:Notify({ Title = "Configs", Content = if Ok then "Loaded " .. Name else "Couldn't load: " .. tostring(Err), Duration = 3 })
+            end)
+            Configs:AddButton("Set as autoload", function()
+                local Name = Selected()
+                if Name then
+                    V:SetAutoload(Name)
+                    RefreshAutoload()
+                end
+            end)
+            Configs:AddButton({
+                Text = "Delete",
+                Confirm = true,
+                Callback = function()
+                    local Name = List.Value
+                    if Name and V:DeleteConfig(Name) then
+                        Refresh()
+                    end
+                end,
+            })
+            Configs:AddButton("Refresh list", Refresh)
+            RefreshAutoload()
+        end
+
+        --// Script \\--
+        local Script = Tab:AddSection({ Title = "Script", Description = "Close everything", Side = "Left" })
+        Script:AddButton({
+            Text = "Unload",
+            Confirm = true,
+            Callback = function()
+                V:Unload()
+            end,
+        })
+
+        -- Values from the autoload config (elements made later still get theirs).
+        V:LoadAutoload()
+        return Tab
+    end
+end
