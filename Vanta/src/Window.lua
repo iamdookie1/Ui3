@@ -509,6 +509,24 @@ return function(V)
             SubtitleLabel.Visible = Text ~= nil
         end
 
+        function Window:KeepOnScreen()
+            local Area = V.ScreenSize()
+            local Width = Window.Size.X * V.Scale
+            local Height = (if Window.Minimized then TopHeight else Window.Size.Y) * V.Scale
+            local Margin = 6
+            local Position = Root.Position
+            local CenterX = Area.X * Position.X.Scale + Position.X.Offset
+            local CenterY = Area.Y * Position.Y.Scale + Position.Y.Offset
+            CenterX = math.clamp(CenterX, Width / 2 + Margin, math.max(Width / 2 + Margin, Area.X - Width / 2 - Margin))
+            CenterY = math.clamp(CenterY, Height / 2 + Margin, math.max(Height / 2 + Margin, Area.Y - Height / 2 - Margin))
+            Root.Position = UDim2.new(
+                Position.X.Scale,
+                math.floor(CenterX - Area.X * Position.X.Scale),
+                Position.Y.Scale,
+                math.floor(CenterY - Area.Y * Position.Y.Scale)
+            )
+        end
+
         do
             local StartPoint, StartPosition
             V.Drag(TopBar, function(Point)
@@ -522,6 +540,7 @@ return function(V)
                     StartPosition.Y.Scale,
                     StartPosition.Y.Offset + Delta.Y
                 )
+                Window:KeepOnScreen()
             end)
         end
 
@@ -533,6 +552,7 @@ return function(V)
                 Window.Grip.Visible = not Window.Minimized
             end
             V.Tween(Root, { Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y) })
+            Window:KeepOnScreen()
             if MinimizeIcon then
                 V.SetIcon(MinimizeIcon, if Window.Minimized then "plus" else "minus")
             end
@@ -631,6 +651,7 @@ return function(V)
             if Window.SidebarWidth > Window.Size.X - 320 then
                 Window:SetSidebarWidth(Window.SidebarWidth)
             end
+            Window:KeepOnScreen()
         end
 
         local MinSize = Info.MinSize or Vector2.new(560, 380)
@@ -666,6 +687,7 @@ return function(V)
                 Window:SetSize(StartSize + Delta)
                 local Grown = (Window.Size - StartSize) * V.Scale / 2
                 Root.Position = StartPosition + UDim2.fromOffset(math.floor(Grown.X), math.floor(Grown.Y))
+                Window:KeepOnScreen()
             end)
             V.OnHover(Grip, function()
                 V.Tween(Grip, { ImageTransparency = 0 }, V.FastTween)
