@@ -34,12 +34,12 @@ Adding an element means adding one file: write `function V.ContainerMethods:AddT
 local Window = Vanta:CreateWindow({
 	Title = "My Hub",
 	Subtitle = "Game name",           -- grey, next to the title
-	Size = Vector2.new(700, 500),
+	Size = Vector2.new(920, 640),     -- shrinks to fit small screens (pages scroll)
 	Keybind = Enum.KeyCode.RightControl, -- opens and closes it
 	Search = true,                    -- the search box in the top bar
-	SidebarWidth = 158,
+	SidebarWidth = 200,
 	Columns = 2,                      -- 1 for a single column of cards
-	AutoScale = true,                 -- fit the screen (false: Scale = 1)
+	AutoScale = true,                 -- scale from the screen height (0.9x to 1.25x); false: Scale = 1
 	ToggleButton = false,             -- the round open/close button (always on for phones)
 })
 

@@ -39,7 +39,7 @@ return function(V)
                 V.AutoScaleEnabled = Value
                 ScaleSlider:SetDisabled(Value)
                 if Value then
-                    V:AutoScale(Window.DesignSize)
+                    V:AutoScale()
                 else
                     V:SetScale(ScaleSlider.Value / 100)
                 end
