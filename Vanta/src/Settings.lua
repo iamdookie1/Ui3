@@ -118,7 +118,7 @@ return function(V)
                 RefreshAutoload()
             end
 
-            Configs:AddButton("Save", function()
+            local function Save()
                 local Name = if NameBox.Value ~= "" then NameBox.Value else List.Value
                 if not Name then
                     V:Notify({ Title = "Configs", Content = "Type a name first.", Duration = 3 })
@@ -128,28 +128,30 @@ return function(V)
                 V:Notify({ Title = "Configs", Content = if Ok then "Saved " .. Name else "Couldn't save: " .. tostring(Err), Duration = 3 })
                 Refresh()
                 List:SetValue(Name, true)
-            end)
-            Configs:AddButton("Load", function()
+            end
+            local function Load()
                 local Name = Selected()
                 local Ok, Err = V:LoadConfig(Name or "")
                 V:Notify({ Title = "Configs", Content = if Ok then "Loaded " .. Name else "Couldn't load: " .. tostring(Err), Duration = 3 })
-            end)
-            Configs:AddButton("Set as autoload", function()
+            end
+            local function Autoload()
                 local Name = Selected()
                 if Name then
                     V:SetAutoload(Name)
                     RefreshAutoload()
                 end
-            end)
-            Configs:AddButton({
-                Text = "Delete",
-                Confirm = true,
-                Callback = function()
-                    local Name = List.Value
-                    if Name and V:DeleteConfig(Name) then
-                        Refresh()
-                    end
-                end,
+            end
+            local function Delete()
+                local Name = List.Value
+                if Name and V:DeleteConfig(Name) then
+                    Refresh()
+                end
+            end
+
+            Configs:AddButtonRow({ { Text = "Save", Callback = Save }, { Text = "Load", Callback = Load } })
+            Configs:AddButtonRow({
+                { Text = "Autoload", Callback = Autoload },
+                { Text = "Delete", Confirm = true, Callback = Delete },
             })
             Configs:AddButton("Refresh list", Refresh)
             RefreshAutoload()

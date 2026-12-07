@@ -4,8 +4,7 @@ return function(V)
 
     V.DefaultTheme = {
         -- Surfaces, darkest to lightest
-        Background = Color3.fromRGB(11, 11, 12), -- window, top bar, sidebar
-        Content = Color3.fromRGB(9, 9, 10), -- behind the cards
+        Background = Color3.fromRGB(11, 11, 12), -- window, top bar, sidebar, behind the cards
         Card = Color3.fromRGB(17, 17, 19), -- sections and modules
         Element = Color3.fromRGB(13, 13, 15), -- dropdowns, inputs, buttons, keybind boxes
         ElementHover = Color3.fromRGB(22, 22, 25),
