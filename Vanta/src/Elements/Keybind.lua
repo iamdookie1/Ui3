@@ -1,4 +1,3 @@
--- Keybinds: name on the left, the key in a box on the right. Click the box, press a key.
 return function(V)
     local Methods = V.ContainerMethods
     local UserInputService = V.Services.UserInputService
@@ -8,9 +7,6 @@ return function(V)
         [Enum.UserInputType.MouseButton3] = "MouseButton3",
     }
 
-    -- Container:AddKeybind(Flag, { Text, Default = "RightControl", Mode = "Toggle", Callback, ChangedCallback, Bind })
-    -- Mode: "Toggle" (each press flips the state), "Hold" (on while held) or "Press" (just fires).
-    -- Bind = a toggle or module: the key flips it.
     function Methods:AddKeybind(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Default = Info.Default
@@ -81,7 +77,6 @@ return function(V)
             return Keybind.State
         end
 
-        -- Link the key to a toggle or module.
         function Keybind:Bind(Element)
             Keybind.Bound = Element
         end
@@ -122,7 +117,7 @@ return function(V)
                 local Name
                 if Input.UserInputType == Enum.UserInputType.Keyboard then
                     if Input.KeyCode == Enum.KeyCode.Escape then
-                        Name = Keybind.Value -- cancel
+                        Name = Keybind.Value
                     elseif Input.KeyCode == Enum.KeyCode.Backspace or Input.KeyCode == Enum.KeyCode.Delete then
                         Name = "None"
                     else
@@ -135,7 +130,7 @@ return function(V)
                 end
                 Picking = false
                 V.SetThemed(Stroke, "Color", "ElementStroke")
-                -- Let this key press finish before it can trigger the bind.
+
                 task.defer(Keybind.SetValue, Keybind, Name)
                 return
             end

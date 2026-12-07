@@ -1,5 +1,3 @@
--- Core: services, instance helpers, the theme registry, icons, input helpers and the element
--- registry. Everything else builds on these.
 return function(V)
     local cloneref = cloneref or clonereference or function(Object)
         return Object
@@ -12,12 +10,12 @@ return function(V)
     V.Services = Services
     V.LocalPlayer = Services.Players.LocalPlayer
 
-    V.Flags = {} -- Flag -> element, for every element added with a flag
+    V.Flags = {}
     V.Connections = {}
     V.UnloadCallbacks = {}
     V.Unloaded = false
     V.Toggled = true
-    V.Dragging = nil -- whatever is being dragged right now; other elements ignore input meanwhile
+    V.Dragging = nil
     V.LastDragEnd = 0
     V.IsMobile = Services.UserInputService.TouchEnabled and not Services.UserInputService.KeyboardEnabled
 
@@ -44,14 +42,10 @@ return function(V)
         end
     end
 
-    -- Nothing reacts to clicks while something is dragged, or right after a drag ends.
     function V:CanInteract()
         return V.Dragging == nil and os.clock() - V.LastDragEnd > 0.1
     end
 
-    --// Theme registry \\--
-    -- Color / font properties can be given a theme key ("Card", "Text", ...) instead of a value.
-    -- Those objects are remembered and recolored by V:SetTheme.
     V.Registry = {}
     local ThemedProps = {
         BackgroundColor3 = true,
@@ -79,7 +73,6 @@ return function(V)
         Entry[Property] = Key
     end
 
-    -- Defaults so every new object starts clean (no borders, transparent labels, theme font).
     local Defaults = {
         Frame = { BorderSizePixel = 0, BackgroundColor3 = "Card" },
         ScrollingFrame = {
@@ -146,7 +139,6 @@ return function(V)
         return Object
     end
 
-    -- Rebind a themed property (e.g. a stroke from "Stroke" to "StrokeActive") and fade to it.
     function V.SetThemed(Object, Property, Key, Instant)
         Remember(Object, Property, Key)
         if Instant or Property == "FontFace" then
@@ -197,7 +189,6 @@ return function(V)
         })
     end
 
-    -- A 1px divider line.
     function V.Line(Parent, Props)
         local Line = V.Create("Frame", {
             BackgroundColor3 = "Divider",
@@ -210,7 +201,6 @@ return function(V)
         return Line
     end
 
-    -- Parses (Flag, Info) or (Info) into Flag, Info.
     function V.Args(Flag, Info)
         if typeof(Flag) == "table" then
             return Flag.Flag, Flag
@@ -218,8 +208,6 @@ return function(V)
         return Flag, Info or {}
     end
 
-    --// Icons: Lucide names (https://lucide.dev), or an asset id \\--
-    -- Tried in order; the first that loads wins.
     local IconSources = {
         "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua",
         "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/main/source.lua",
@@ -238,8 +226,6 @@ return function(V)
         warn("[Vanta] couldn't load the icon pack; only the built-in icons will show")
     end
 
-    -- Built-in icons, so the library's own buttons always have icons even if the icon pack can't
-    -- be downloaded. { sprite sheet, width, height, x, y } from lucide-roblox-direct.
     local BuiltinIcons = {
         ["bell"] = { "rbxassetid://136111683851629", 24, 24, 100, 325 },
         ["bell-off"] = { "rbxassetid://136111683851629", 24, 24, 175, 250 },
@@ -293,7 +279,6 @@ return function(V)
         return nil
     end
 
-    -- An ImageLabel showing Icon, or nil if the icon doesn't exist.
     function V.Icon(Icon, Props)
         local Data = V.GetIcon(Icon)
         if not Data then
@@ -313,7 +298,6 @@ return function(V)
         Image.ImageRectSize = Data and Data.ImageRectSize or Vector2.zero
     end
 
-    --// Input helpers \\--
     function V.IsClick(Input)
         return Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch
     end
@@ -331,7 +315,6 @@ return function(V)
         Object.MouseLeave:Connect(Leave)
     end
 
-    -- Calls OnMove with the pointer position while Handle is held; drag-locks everything else.
     function V.Drag(Handle, OnStart, OnMove, OnEnd)
         local Held = false
         Handle.InputBegan:Connect(function(Input)
@@ -366,15 +349,11 @@ return function(V)
         end)
     end
 
-    -- Is a screen point inside a GuiObject?
     function V.Inside(Object, Point)
         local Position, Size = Object.AbsolutePosition, Object.AbsoluteSize
         return Point.X >= Position.X and Point.X <= Position.X + Size.X and Point.Y >= Position.Y and Point.Y <= Position.Y + Size.Y
     end
 
-    --// Elements \\--
-    -- Shared methods every element gets (its own methods win). Element files register their
-    -- Add* functions in V.ContainerMethods; sections and modules use those through __index.
     V.ContainerMethods = {}
     V.ElementMethods = {}
 
@@ -407,14 +386,11 @@ return function(V)
         self.Destroyed = true
     end
 
-    -- Runs the element's callbacks with its value.
     function V.ElementMethods:Fire()
         V:SafeCall(self.Callback, self.Value)
         V:SafeCall(self.Changed, self.Value)
     end
 
-    -- Every element goes through here: shared methods, flag registry, search text, and any
-    -- value waiting for it from an autoloaded config.
     function V.Register(Container, Element, Flag, Search)
         Element.Container = Container
         Element.Flag = Flag
@@ -433,7 +409,6 @@ return function(V)
         return Element
     end
 
-    --// Unload \\--
     function V:Unload()
         if V.Unloaded then
             return

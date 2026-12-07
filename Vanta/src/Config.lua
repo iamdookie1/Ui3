@@ -1,5 +1,3 @@
--- Configs: save every flagged element to a JSON file and load it back. Values for elements
--- that don't exist yet wait in V.PendingConfig and apply when the element is created.
 return function(V)
     local HttpService = V.Services.HttpService
 
@@ -39,7 +37,6 @@ return function(V)
         V.ConfigFolder = "Vanta/" .. Clean(Name)
     end
 
-    -- Flags listed here are never saved (e.g. the config name box itself).
     function V:IgnoreFlag(...)
         for _, Flag in { ... } do
             V.IgnoreFlags[Flag] = true

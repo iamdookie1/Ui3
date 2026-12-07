@@ -1,8 +1,6 @@
--- Labels, paragraphs and dividers.
 return function(V)
     local Methods = V.ContainerMethods
 
-    -- Container:AddLabel("Text") or AddLabel({ Text, Wrap = true, Color = "SubText" })
     function Methods:AddLabel(Info)
         if typeof(Info) ~= "table" then
             Info = { Text = Info }
@@ -31,7 +29,6 @@ return function(V)
         return Label
     end
 
-    -- Container:AddParagraph({ Title, Content })
     function Methods:AddParagraph(Info)
         local Paragraph = { Type = "Paragraph" }
 

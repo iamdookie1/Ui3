@@ -1,4 +1,3 @@
--- Notifications: small cards that stack in a corner of the screen.
 return function(V)
     V.NotifyPosition = "Bottom Right"
     V.NotifyPositions = { "Bottom Right", "Top Right", "Bottom Left", "Top Left" }
@@ -19,7 +18,7 @@ return function(V)
             return Holder
         end
         V.GetGui()
-        -- Sized by its cards and scaled from the corner it's pinned to.
+
         Holder = V.Create("Frame", {
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
@@ -43,20 +42,19 @@ return function(V)
     end
 
     local Order = 0
-    local Shown = {} -- oldest first
+    local Shown = {}
     local MaxShown = 5
 
-    -- V:Notify({ Title, Content, Duration = 4, Icon })  or  V:Notify("Title", "Content", Duration)
     function V:Notify(Info, Content, Duration)
         if typeof(Info) ~= "table" then
             Info = { Title = Info, Content = Content, Duration = Duration }
         end
         local Parent = GetHolder()
         Order += 1
-        -- Newest closest to the screen edge.
+
         local Top = V.NotifyPosition:find("Top") ~= nil
 
-        local Card = V.Create("Frame", {
+        local Card = V.Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundColor3 = "Card",
             BackgroundTransparency = 1,
@@ -123,7 +121,6 @@ return function(V)
             })
         end
 
-        -- Time left, as a thin line along the bottom.
         local Bar = V.Create("Frame", {
             AnchorPoint = Vector2.new(0, 1),
             BackgroundColor3 = "Accent",
@@ -165,7 +162,6 @@ return function(V)
             end)
         end
 
-        -- Too many at once: the oldest go first (fewer on short screens).
         table.insert(Shown, Notification)
         local Limit = if V.ScreenSize().Y < 500 then 3 else MaxShown
         while #Shown > Limit do
@@ -175,6 +171,15 @@ return function(V)
         local Time = tonumber(Info.Duration or Info.Time) or 4
         V.Tween(Bar, { Size = UDim2.new(0, 0, 0, 2) }, TweenInfo.new(Time, Enum.EasingStyle.Linear))
         task.delay(Time, Notification.Close, Notification)
+
+        Card.MouseButton1Click:Connect(function()
+            Notification:Close()
+        end)
+        V.OnHover(Card, function()
+            V.SetThemed(CardStroke, "Color", "SubText")
+        end, function()
+            V.SetThemed(CardStroke, "Color", "Stroke")
+        end)
         return Notification
     end
 end

@@ -1,8 +1,6 @@
--- Toggles, plus the switch and notification bell that module cards reuse.
 return function(V)
     local Methods = V.ContainerMethods
 
-    -- A pill switch: dark with a grey knob when off, accent with a dark knob when on.
     function V.Switch(Parent)
         local Track = V.Create("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
@@ -38,7 +36,40 @@ return function(V)
         return Switch
     end
 
-    -- A bell next to a switch: when it's on, flipping the switch sends a notification.
+    function V.Checkbox(Parent)
+        local Box = V.Create("Frame", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            BackgroundColor3 = "ToggleOff",
+            Position = UDim2.new(1, 0, 0.5, 0),
+            Size = UDim2.fromOffset(18, 18),
+            Parent = Parent,
+        })
+        V.Corner(Box, 5)
+        local Stroke = V.Stroke(Box, "ElementStroke")
+        local Tick = V.Icon("check", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            ImageColor3 = "AccentText",
+            ImageTransparency = 1,
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(12, 12),
+            Parent = Box,
+        })
+
+        local Checkbox = { Track = Box }
+        function Checkbox:Set(Value, Instant)
+            V.SetThemed(Box, "BackgroundColor3", if Value then "Accent" else "ToggleOff", Instant)
+            V.SetThemed(Stroke, "Color", if Value then "Accent" else "ElementStroke", Instant)
+            if Tick then
+                if Instant then
+                    Tick.ImageTransparency = if Value then 0 else 1
+                else
+                    V.Tween(Tick, { ImageTransparency = if Value then 0 else 1 }, V.FastTween)
+                end
+            end
+        end
+        return Checkbox
+    end
+
     function V.Bell(Parent, Name, Enabled)
         local Button = V.Create("ImageButton", {
             AnchorPoint = Vector2.new(1, 0.5),
@@ -75,7 +106,6 @@ return function(V)
             Show()
         end
 
-        -- Called when the switch flips.
         function Bell:Announce(Value)
             if Bell.Enabled then
                 V:Notify({
@@ -89,8 +119,6 @@ return function(V)
         return Bell
     end
 
-    -- Container:AddToggle(Flag, { Text, Description, Default, Callback, Bell = true/false })
-    -- Toggles inside modules show a bell by default, toggles in sections don't.
     function Methods:AddToggle(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Toggle = {
@@ -102,7 +130,9 @@ return function(V)
             Type = "Toggle",
         }
 
-        local ShowBell = if Info.Bell ~= nil then Info.Bell == true else self.Kind == "Module"
+        local ShowBell = if Info.Bell ~= nil
+            then Info.Bell == true
+            else self.Kind == "Module" and Info.Style ~= "Checkbox" and Info.Checkbox ~= true
         local Height = if Info.Description then 34 else 22
 
         local Holder = V.Create("TextButton", {
@@ -112,7 +142,8 @@ return function(V)
         })
         Toggle.Holder = Holder
 
-        local TextRight = if ShowBell then 70 else 46
+        local IsCheckbox = Info.Style == "Checkbox" or Info.Checkbox == true
+        local TextRight = (if ShowBell then 24 else 0) + (if IsCheckbox then 28 else 46)
         local Label = V.Create("TextLabel", {
             Size = UDim2.new(1, -TextRight, 0, 18),
             Position = UDim2.fromOffset(0, if Info.Description then 0 else 2),
@@ -136,8 +167,11 @@ return function(V)
             })
         end
 
-        local Switch = V.Switch(Holder)
+        local Switch = if IsCheckbox then V.Checkbox(Holder) else V.Switch(Holder)
         local Bell = if ShowBell then V.Bell(Holder, Toggle.Text, Info.Notify) else nil
+        if Bell and IsCheckbox then
+            Bell.Button.Position = UDim2.new(1, -28, 0.5, 0)
+        end
 
         function Toggle:SetValue(Value, Silent)
             Value = Value == true
@@ -189,5 +223,11 @@ return function(V)
         V.Register(self, Toggle, Flag, Toggle.Text)
         self:Refresh()
         return Toggle
+    end
+
+    function Methods:AddCheckbox(Flag, Info)
+        Flag, Info = V.Args(Flag, Info)
+        Info.Style = "Checkbox"
+        return self:AddToggle(Flag, Info)
     end
 end

@@ -1,8 +1,6 @@
--- Sliders: name and value on top, a thin track below with a fading fill and a round knob.
 return function(V)
     local Methods = V.ContainerMethods
 
-    -- Container:AddSlider(Flag, { Text, Min, Max, Default, Increment = 1, Suffix = "", Callback })
     function Methods:AddSlider(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Slider = {
@@ -48,7 +46,6 @@ return function(V)
             Parent = Holder,
         })
 
-        -- A taller invisible hitbox around the 4px track.
         local Hitbox = V.Create("TextButton", {
             AnchorPoint = Vector2.new(0, 1),
             Position = UDim2.fromScale(0, 1),
@@ -90,7 +87,7 @@ return function(V)
         local function Round(Value)
             local Steps = math.floor((Value - Slider.Min) / Slider.Increment + 0.5)
             Value = Slider.Min + Steps * Slider.Increment
-            -- Trim float noise (0.30000000000000004).
+
             local Decimals = #(tostring(Slider.Increment):match("%.(%d+)") or "")
             return math.clamp(tonumber(string.format("%." .. Decimals .. "f", Value)), Slider.Min, Slider.Max)
         end
