@@ -62,8 +62,14 @@ return function(V)
             Size = UDim2.fromScale(1, 1),
             Parent = Box,
         })
-        V.Padding(Scroll, 10, 10, 12, 12)
-        V.List(Scroll, 3)
+        local Lines = V.Create("Frame", {
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 0),
+            Parent = Scroll,
+        })
+        V.Padding(Lines, 10, 10, 12, 12)
+        V.List(Lines, 3)
 
         local Order = 0
         local function ScrollToEnd()
@@ -91,7 +97,7 @@ return function(V)
                 TextSize = 12,
                 TextWrapped = true,
                 TextXAlignment = Enum.TextXAlignment.Left,
-                Parent = Scroll,
+                Parent = Lines,
             })
             table.insert(Log.Lines, { Text = Text, Label = Line })
             while #Log.Lines > Log.MaxLines do
