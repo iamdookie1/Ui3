@@ -18,7 +18,7 @@ See [Example.lua](Example.lua) for everything in one script.
 | `src/Theme.lua` | The default colors and `SetTheme` |
 | `src/Popups.lua` | The ScreenGui, scaling, and the layer dropdowns and color pickers open in |
 | `src/Notifications.lua` | `Notify` |
-| `src/Elements/*.lua` | One file per element: Label, Toggle, Button, Slider, Dropdown, Input, Keybind, ColorPicker |
+| `src/Elements/*.lua` | One file per element: Label, Toggle, Button, Slider, RangeSlider, Dropdown, Input, Keybind, ColorPicker, Progress, Log, Image, Group |
 | `src/Containers.lua` | Sections and modules |
 | `src/Window.lua` | The window, top bar, search, sidebar tabs and pages |
 | `src/Config.lua` | Saving and loading configs |
@@ -39,18 +39,24 @@ local Window = Vanta:CreateWindow({
 	Search = true,                    -- the search box in the top bar
 	SidebarWidth = 200,
 	Columns = 2,                      -- 1 for a single column of cards
-	AutoScale = true,                 -- scale from the screen height (0.9x to 1.25x); false: Scale = 1
+	AutoScale = true,                 -- scale from the screen height (0.75x to 1.25x); false: Scale = 1
 	ToggleButton = false,             -- the round open/close button (always on for phones)
+	Resizable = true,                 -- the grip in the bottom right corner
+	MinSize = Vector2.new(560, 380),
 })
 
 Window:SetTitle("New title")
 Window:SetSubtitle("New subtitle")
 Window:SetMinimized(true)              -- fold to the top bar (also the button top right)
 Window:SetKeybind(Enum.KeyCode.Insert)
+Window:SetSize(Vector2.new(800, 560))   -- same as dragging the corner grip
+Window:SetSidebarWidth(170)            -- same as dragging the line next to the sidebar
 Window:SelectTab("Player")
 Vanta:Toggle()                         -- show / hide
 Vanta:Unload()
 ```
+
+Drag the grip in the bottom right corner to resize the window (it keeps its top left corner in place and never gets smaller than `MinSize` or bigger than the screen), and drag the line between the sidebar and the pages to resize the sidebar.
 
 The search box filters cards in every tab by their titles, descriptions and element names. Tabs with no results fade, and if the open tab has none it jumps to one that does.
 
@@ -105,19 +111,34 @@ Sections and modules both have `SetTitle`, `SetDescription`, `SetVisible` and `D
 Every element works in both sections and modules. With a flag, it's in `Vanta.Flags[Flag]` and saved in configs. You can pass the flag first (`AddToggle("Flag", { ... })`) or inside the table (`AddToggle({ Flag = "Flag", ... })`).
 
 ```lua
-Section:AddToggle("Flag", { Text = "Toggle", Description = "optional second line", Default = false, Bell = false, Callback = function(Value) end })
+Section:AddToggle("Flag", { Text = "Toggle", Description = "optional second line", Default = false, Bell = false, Style = "Checkbox", Callback = function(Value) end })
+Section:AddCheckbox("Flag", { Text = "Checkbox", Default = false })  -- same as AddToggle with Style = "Checkbox"
 Section:AddSlider("Flag", { Text = "Slider", Min = 0, Max = 100, Default = 50, Increment = 1, Suffix = "%", Callback = function(Value) end })
+Section:AddRangeSlider("Flag", { Text = "Range", Min = 0, Max = 500, Default = { 25, 200 }, Suffix = "m", Callback = function(Range) end }) -- Range.Min, Range.Max
 Section:AddDropdown("Flag", { Text = "Dropdown", Values = { "A", "B" }, Default = "A", Multi = false, Searchable = false, AllowNone = false, Callback = function(Value) end })
+Section:AddDropdown("Flag", { Text = "Player", SpecialType = "Player", ExcludeLocalPlayer = true }) -- every player, with avatars, kept up to date
 Section:AddInput("Flag", { Text = "Input", Placeholder = "...", Default = "", Numeric = false, Finished = true, Callback = function(Text) end })
 Section:AddKeybind("Flag", { Text = "Key", Default = "E", Mode = "Toggle", Bind = SomeModule, Callback = function(State) end })
 Section:AddColorPicker("Flag", { Text = "Color", Default = Color3.new(1, 1, 1), Callback = function(Color) end })
 Section:AddButton("Text", function() end)  -- or { Text, Callback, Confirm = true }
+Section:AddButtonRow({ { Text = "Save", Callback = Save }, { Text = "Load", Callback = Load } })
+Section:AddProgress("Flag", { Text = "Progress", Max = 100, Default = 40 })  -- Suffix = "" shows "40 / 100" instead of "40%"
+Section:AddLog({ Text = "Console", Height = 150, MaxLines = 200, Timestamps = true, Copy = true })
+Section:AddImage({ Image = 123456789, Height = 150, Caption = "optional" }) -- or AssetId = catalog id, or Model = an in-game Model / Part / Tool (3D, Spin = true)
 Section:AddLabel("Text")                   -- or { Text, Color = "SubText" }
 Section:AddParagraph({ Title = "Title", Content = "Longer text" })
 Section:AddDivider()
 ```
 
-Every element has `Value`, `SetValue(Value)`, `GetValue()`, `OnChanged(Callback)`, `SetVisible(Bool)` and `Destroy()`. Most also have `SetText` and `SetDisabled`. Dropdowns add `SetValues`, `AddValue` and `RemoveValue`, sliders add `SetMin` and `SetMax`.
+Groups fold a set of elements inside a section or module. They take every `Add...` method:
+
+```lua
+local Group = Module:AddGroup({ Title = "Advanced", Collapsed = true })
+Group:AddSlider("Smoothing", { Text = "Smoothing", Min = 0, Max = 1, Default = 0.4, Increment = 0.05 })
+Group:SetCollapsed(false)
+```
+
+Every element has `Value`, `SetValue(Value)`, `GetValue()`, `OnChanged(Callback)`, `SetVisible(Bool)` and `Destroy()`. Most also have `SetText` and `SetDisabled`. Dropdowns add `SetValues`, `AddValue` and `RemoveValue`, sliders add `SetMin` and `SetMax`, progress bars add `Increment` and `SetMax`, logs have `Log(Text, Color)`, `Clear` and `GetText`, images have `SetImage`, `SetCaption` and `SetHeight`.
 
 Keybind modes: `Toggle` (each press flips `State`), `Hold` (on while held) and `Press` (just runs the callback). `Bind = Module` (or `Keybind:Bind(Module)`) makes the key flip a module or toggle. Backspace clears a key, Escape cancels.
 
@@ -127,6 +148,8 @@ Keybind modes: `Toggle` (each press flips `State`), `Hold` (on while held) and `
 Vanta:Notify({ Title = "Hi", Content = "Some text", Duration = 4, Icon = "bell" })
 Vanta:SetNotifyPosition("Top Right") -- "Bottom Right", "Top Right", "Bottom Left", "Top Left"
 ```
+
+Tap or click a notification to close it early. At most 5 show at once (3 on phones); the oldest go first.
 
 ## Theme
 

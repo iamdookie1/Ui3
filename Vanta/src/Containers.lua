@@ -1,10 +1,6 @@
--- Containers: the cards that hold elements.
---   Section: a titled card (like "Interface - Window behavior").
---   Module: a feature card with its own switch and bell. Its settings show while it's on.
 return function(V)
     local Methods = V.ContainerMethods
 
-    --// Shared by sections and modules \\--
     function Methods:NextOrder()
         self.Order += 1
         return self.Order
@@ -38,16 +34,13 @@ return function(V)
         return false
     end
 
-    -- The drawer under the header: a divider at the top, the elements below it.
-    local DividerGap = 12 -- header -> divider and divider -> elements
+    local DividerGap = 12
     local DrawerTween = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
     function Methods:DrawerHeight()
         return DividerGap * 2 + 1 + math.ceil(self.Content.AbsoluteSize.Y / V.Scale) + 2
     end
 
-    -- Opens the drawer when there's something to show (for modules: while they're on), and
-    -- closes it otherwise. Modules slide; Instant skips the animation.
     function Methods:Refresh(Instant)
         local Show = HasElements(self.Content)
         if self.Kind == "Module" then
@@ -77,7 +70,7 @@ return function(V)
         Slide.Completed:Connect(function()
             if self.Open == Show then
                 self.Animating = false
-                -- Elements may have changed size while it moved.
+
                 self.Drawer.Size = UDim2.new(1, 0, 0, if Show then self:DrawerHeight() else 0)
             end
         end)
@@ -119,7 +112,6 @@ return function(V)
         self.Holder:Destroy()
     end
 
-    --// Card builder \\--
     local function NewCard(Tab, Info, Kind)
         local Card = {
             Kind = Kind,
@@ -144,7 +136,6 @@ return function(V)
         V.List(Holder, 0)
         Card.Holder = Holder
 
-        -- Modules: the whole header is a button that flips the module.
         local Header = V.Create(if Kind == "Module" then "TextButton" else "Frame", {
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
@@ -184,8 +175,6 @@ return function(V)
             Parent = Texts,
         })
 
-        -- Divider + elements live in a clipped drawer that slides open and shut. The elements
-        -- sit 1px in from each side so their borders aren't clipped.
         Card.Drawer = V.Create("Frame", {
             BackgroundTransparency = 1,
             ClipsDescendants = true,
@@ -208,8 +197,6 @@ return function(V)
         V.List(Card.Content, 12)
         Card.Open = false
 
-        -- Elements can come and go or change size (SetVisible, Destroy, dropdown text): keep
-        -- the drawer the right height.
         Card.Content.ChildAdded:Connect(function()
             task.defer(function()
                 if Card.Holder.Parent then
@@ -235,10 +222,8 @@ return function(V)
         return Card
     end
 
-    --// Tab methods (Window.lua makes tabs use these) \\--
     V.TabMethods = V.TabMethods or {}
 
-    -- Tab:AddSection({ Title, Description, Side = "Left" | "Right" })  or  AddSection("Title", "Description", "Left")
     function V.TabMethods:AddSection(Info, Description, Side)
         if typeof(Info) ~= "table" then
             Info = { Title = Info, Description = Description, Side = Side }
@@ -248,9 +233,6 @@ return function(V)
         return Section
     end
 
-    -- Tab:AddModule(Flag, { Title, Description, Default, Callback, Notify, AlwaysOpen, Side })
-    -- A feature with an on/off switch and a bell. Settings added to it show while it's on
-    -- (always, with AlwaysOpen = true).
     function V.TabMethods:AddModule(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Module = NewCard(self, Info, "Module")
@@ -261,7 +243,6 @@ return function(V)
         Module.Flag = Flag
         Module.Type = "Module"
 
-        -- Bell and switch sit centered on the title + description.
         local Switch = V.Switch(Module.Header)
         local Bell = V.Bell(Module.Header, Module.Title, Info.Notify)
         Bell.Button.Position = UDim2.new(1, -48, 0.5, 0)
@@ -274,7 +255,7 @@ return function(V)
             Switch:Set(Value, Silent == "Instant")
             V.SetThemed(Module.Stroke, "Color", if Value then "StrokeActive" else "Stroke", Silent == "Instant")
             V.Tween(Module.Stroke, { Thickness = if Value then 1.5 else 1 })
-            -- The description brightens a touch while it's on.
+
             V.Tween(Module.DescriptionLabel, { TextTransparency = if Value then 0 else 0.15 })
             Module:Refresh(Silent == "Instant")
             if Changed and Silent ~= true and Silent ~= "Instant" then

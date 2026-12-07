@@ -1,5 +1,3 @@
--- Settings: Window:AddSettingsTab() builds a ready-made tab with the menu key, scale,
--- notification position, colors, configs and unload. Everything in it is saved in configs.
 return function(V)
     V.WindowMethods = V.WindowMethods or {}
 
@@ -11,14 +9,12 @@ return function(V)
         { Key = "Text", Text = "Text" },
     }
 
-    -- Window:AddSettingsTab({ Title = "Settings", Icon = "settings" })
     function V.WindowMethods:AddSettingsTab(Info)
         Info = Info or {}
         local Window = self
         local Tab = Window:AddTab(Info.Title or "Settings", Info.Icon or "settings")
         V:SetConfigFolder(Window.Title)
 
-        --// Interface \\--
         local Interface = Tab:AddSection({ Title = "Interface", Description = "Opening and sizing the window", Side = "Left" })
         Interface:AddKeybind("Vanta_MenuKey", {
             Text = "Menu key",
@@ -30,7 +26,7 @@ return function(V)
                 end
             end,
         })
-        -- The scale slider only works with "Fit to screen" off.
+
         local ScaleSlider
         Interface:AddToggle("Vanta_AutoScale", {
             Text = "Fit to screen",
@@ -60,7 +56,6 @@ return function(V)
             end,
         })
 
-        --// Notifications \\--
         local Notifications = Tab:AddSection({ Title = "Notifications", Description = "Where they show up", Side = "Right" })
         Notifications:AddDropdown("Vanta_NotifyPosition", {
             Text = "Corner",
@@ -76,7 +71,6 @@ return function(V)
             V:Notify({ Title = "Test", Content = "This is where notifications show up.", Icon = "bell", Duration = 3 })
         end)
 
-        --// Appearance \\--
         local Appearance = Tab:AddSection({ Title = "Appearance", Description = "Colors, saved with your config", Side = "Right" })
         for _, Entry in ThemeColors do
             Appearance:AddColorPicker("Vanta_Color_" .. Entry.Key, {
@@ -97,7 +91,6 @@ return function(V)
             end
         end)
 
-        --// Configs \\--
         local Configs = Tab:AddSection({ Title = "Configs", Description = "Save and load your settings", Side = "Left" })
         if not V.HasFiles() then
             Configs:AddLabel({ Text = "Your executor can't save files, so configs are off.", Color = "SubText" })
@@ -157,7 +150,6 @@ return function(V)
             RefreshAutoload()
         end
 
-        --// Script \\--
         local Script = Tab:AddSection({ Title = "Script", Description = "Close everything", Side = "Left" })
         Script:AddButton({
             Text = "Unload",
@@ -167,7 +159,6 @@ return function(V)
             end,
         })
 
-        -- Values from the autoload config (elements made later still get theirs).
         V:LoadAutoload()
         return Tab
     end

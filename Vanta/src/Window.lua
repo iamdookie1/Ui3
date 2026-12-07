@@ -1,4 +1,3 @@
--- Window: top bar (title, subtitle, search, minimize), sidebar tabs and two-column pages.
 return function(V)
     local Services = V.Services
     local UserInputService = Services.UserInputService
@@ -8,11 +7,9 @@ return function(V)
 
     V.TabMethods = V.TabMethods or {}
     local TabMethods = V.TabMethods
-    -- Later modules (Settings) add window methods here.
+
     V.WindowMethods = V.WindowMethods or {}
 
-    -- V:CreateWindow({ Title, Subtitle, Size = Vector2.new(920, 640), Keybind = Enum.KeyCode.RightControl,
-    --                  Search = true, SidebarWidth = 200, Columns = 2, AutoScale = true })
     function V:CreateWindow(Info)
         Info = Info or {}
         local Gui = V.GetGui()
@@ -36,7 +33,6 @@ return function(V)
         setmetatable(Window, { __index = V.WindowMethods })
         V.Window = Window
 
-        --// Frame \\--
         local Root = V.Create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
@@ -70,7 +66,6 @@ return function(V)
         V.Stroke(Main)
         Window.Main = Main
 
-        --// Top bar \\--
         local TopBar = V.Create("Frame", {
             BackgroundTransparency = 1,
             Size = UDim2.new(1, 0, 0, TopHeight),
@@ -106,7 +101,6 @@ return function(V)
             Parent = TitleRow,
         })
 
-        -- Minimize, far right.
         local MinimizeButton = V.Create("TextButton", {
             AnchorPoint = Vector2.new(1, 0.5),
             BackgroundColor3 = "Background",
@@ -130,7 +124,6 @@ return function(V)
             V.SetThemed(MinimizeStroke, "Color", "ElementStroke")
         end)
 
-        -- Search: filters every tab's cards by their names, descriptions and elements.
         local SearchBox
         if Info.Search ~= false then
             local SearchFrame = V.Create("Frame", {
@@ -170,7 +163,6 @@ return function(V)
             end)
         end
 
-        --// Body: sidebar + pages \\--
         local Body = V.Create("Frame", {
             BackgroundTransparency = 1,
             Position = UDim2.fromOffset(0, TopHeight + 1),
@@ -186,10 +178,8 @@ return function(V)
         })
         V.Padding(Sidebar, 14, 14, 12, 12)
         V.List(Sidebar, 4)
-        V.Line(Body, { Position = UDim2.fromOffset(SidebarWidth, 0), Size = UDim2.new(0, 1, 1, 0) })
+        local SidebarLine = V.Line(Body, { Position = UDim2.fromOffset(SidebarWidth, 0), Size = UDim2.new(0, 1, 1, 0) })
 
-        -- Transparent: a filled frame here would poke out past the window's rounded corner
-        -- (Roblox clipping is square).
         local Pages = V.Create("Frame", {
             BackgroundTransparency = 1,
             ClipsDescendants = true,
@@ -198,13 +188,51 @@ return function(V)
             Parent = Body,
         })
 
+        local SidebarHandle = V.Create("TextButton", {
+            AnchorPoint = Vector2.new(0.5, 0),
+            Position = UDim2.fromOffset(SidebarWidth, 0),
+            Size = UDim2.new(0, 10, 1, 0),
+            ZIndex = 5,
+            Parent = Body,
+        })
+
+        function Window:SetSidebarWidth(Width)
+            local Max = math.max(140, math.min(360, Window.Size.X - 320))
+            SidebarWidth = math.floor(math.clamp(Width, 130, Max))
+            Window.SidebarWidth = SidebarWidth
+            Sidebar.Size = UDim2.new(0, SidebarWidth, 1, 0)
+            SidebarLine.Position = UDim2.fromOffset(SidebarWidth, 0)
+            SidebarHandle.Position = UDim2.fromOffset(SidebarWidth, 0)
+            Pages.Position = UDim2.fromOffset(SidebarWidth + 1, 0)
+            Pages.Size = UDim2.new(1, -SidebarWidth - 1, 1, 0)
+        end
+        Window.SidebarWidth = SidebarWidth
+
+        do
+            local StartPoint, StartWidth
+            V.Drag(SidebarHandle, function(Point)
+                StartPoint, StartWidth = Point, SidebarWidth
+                V.SetThemed(SidebarLine, "BackgroundColor3", "SubText")
+            end, function(Point)
+                Window:SetSidebarWidth(StartWidth + (Point.X - StartPoint.X) / V.Scale)
+            end, function()
+                V.SetThemed(SidebarLine, "BackgroundColor3", "Divider")
+            end)
+            V.OnHover(SidebarHandle, function()
+                V.SetThemed(SidebarLine, "BackgroundColor3", "SubText")
+            end, function()
+                if V.Dragging ~= SidebarHandle then
+                    V.SetThemed(SidebarLine, "BackgroundColor3", "Divider")
+                end
+            end)
+        end
+
         local SidebarOrder = 0
         local function NextSidebarOrder()
             SidebarOrder += 1
             return SidebarOrder
         end
 
-        -- A small heading between tabs.
         function Window:AddSidebarLabel(Text)
             local Label = V.Create("TextLabel", {
                 LayoutOrder = NextSidebarOrder(),
@@ -220,8 +248,6 @@ return function(V)
             return Label
         end
 
-        --// Tabs \\--
-        -- Window:AddTab("Name", "icon") or AddTab({ Title, Icon })
         function Window:AddTab(Name, Icon)
             if typeof(Name) == "table" then
                 Icon = Name.Icon
@@ -241,7 +267,6 @@ return function(V)
                 Parent = Sidebar,
             })
 
-            -- Selected: a soft fill that fades out to the right, and a bar on the left edge.
             local Fill = V.Create("Frame", {
                 BackgroundColor3 = "Selected",
                 BackgroundTransparency = 1,
@@ -288,7 +313,6 @@ return function(V)
                 Parent = Button,
             })
 
-            -- The page: two columns of cards.
             local Page = V.Create("ScrollingFrame", {
                 Size = UDim2.fromScale(1, 1),
                 Visible = false,
@@ -325,7 +349,6 @@ return function(V)
                 return Tab.CardOrder
             end
 
-            -- "Left", "Right", or nothing for whichever column has fewer cards.
             function Tab:GetColumn(Side)
                 if Side == "Left" or Side == 1 then
                     return Left
@@ -440,7 +463,6 @@ return function(V)
             end
         end
 
-        --// Search \\--
         function Window:ApplySearch()
             local Query = Window.Query
             local FirstMatch
@@ -454,7 +476,7 @@ return function(V)
                         Count += 1
                     end
                 end
-                -- Tabs without matches fade while searching.
+
                 Tab.Button.BackgroundTransparency = 1
                 for _, Child in Tab.Button:GetChildren() do
                     if Child:IsA("TextLabel") then
@@ -470,13 +492,12 @@ return function(V)
                     end
                 end
             end
-            -- Jump to a tab that has results if this one has none.
+
             if Query ~= "" and not ActiveHasMatch and FirstMatch then
                 FirstMatch:Select()
             end
         end
 
-        --// Title \\--
         function Window:SetTitle(Text)
             Window.Title = tostring(Text)
             TitleLabel.Text = Window.Title
@@ -488,7 +509,6 @@ return function(V)
             SubtitleLabel.Visible = Text ~= nil
         end
 
-        --// Dragging (by the top bar) \\--
         do
             local StartPoint, StartPosition
             V.Drag(TopBar, function(Point)
@@ -505,11 +525,13 @@ return function(V)
             end)
         end
 
-        --// Minimize \\--
         function Window:SetMinimized(Value)
             Window.Minimized = Value == true
             V.ClosePopup()
             Body.Visible = not Window.Minimized
+            if Window.Grip then
+                Window.Grip.Visible = not Window.Minimized
+            end
             V.Tween(Root, { Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y) })
             if MinimizeIcon then
                 V.SetIcon(MinimizeIcon, if Window.Minimized then "plus" else "minus")
@@ -522,14 +544,13 @@ return function(V)
             end
         end)
 
-        --// Show / hide \\--
         function V:Toggle(Value)
             if Value == nil then
                 Value = not V.Toggled
             end
             V.Toggled = Value == true
             V.ClosePopup()
-            -- A small zoom in / out instead of popping.
+
             if V.Toggled then
                 Root.Visible = true
                 RootScale.Scale = V.Scale * 0.95
@@ -566,10 +587,7 @@ return function(V)
             end
         end)
 
-        -- Phones: a small round button that opens and closes the window. Drag it to move it.
         if V.IsMobile or Info.ToggleButton then
-            -- In the left margin, halfway down: the window never covers it (it takes at most 88%
-            -- of the screen) and it stays clear of Roblox's own buttons at the top.
             local Toggle = V.Create("TextButton", {
                 AnchorPoint = Vector2.new(0, 0.5),
                 BackgroundColor3 = "Background",
@@ -604,14 +622,56 @@ return function(V)
             end)
         end
 
-        --// Scale to the screen \\--
-        -- The window is Size when it fits on screen, otherwise as big as fits (pages scroll).
         Window.DesignSize = Size
         Window.Size = Size
         function Window:Fit()
             local Room = V.ScreenSize() * 0.88 / V.Scale
             Window.Size = Vector2.new(math.floor(math.min(Size.X, Room.X)), math.floor(math.min(Size.Y, Room.Y)))
             Root.Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y)
+            if Window.SidebarWidth > Window.Size.X - 320 then
+                Window:SetSidebarWidth(Window.SidebarWidth)
+            end
+        end
+
+        local MinSize = Info.MinSize or Vector2.new(560, 380)
+
+        function Window:SetSize(NewSize)
+            local Room = V.ScreenSize() * 0.88 / V.Scale
+            Size = Vector2.new(
+                math.floor(math.clamp(NewSize.X, MinSize.X, math.max(MinSize.X, Room.X))),
+                math.floor(math.clamp(NewSize.Y, MinSize.Y, math.max(MinSize.Y, Room.Y)))
+            )
+            Window.DesignSize = Size
+            Window:Fit()
+        end
+
+        if Info.Resizable ~= false then
+            local Grip = V.Create("ImageButton", {
+                AnchorPoint = Vector2.new(1, 1),
+                ImageColor3 = "SubText",
+                ImageTransparency = 0.4,
+                Position = UDim2.new(1, -6, 1, -6),
+                Size = UDim2.fromOffset(14, 14),
+                ZIndex = 6,
+                Parent = Main,
+            })
+            V.SetIcon(Grip, "move-diagonal-2")
+            Window.Grip = Grip
+
+            local StartPoint, StartSize, StartPosition
+            V.Drag(Grip, function(Point)
+                StartPoint, StartSize, StartPosition = Point, Window.Size, Root.Position
+            end, function(Point)
+                local Delta = (Point - StartPoint) / V.Scale
+                Window:SetSize(StartSize + Delta)
+                local Grown = (Window.Size - StartSize) * V.Scale / 2
+                Root.Position = StartPosition + UDim2.fromOffset(math.floor(Grown.X), math.floor(Grown.Y))
+            end)
+            V.OnHover(Grip, function()
+                V.Tween(Grip, { ImageTransparency = 0 }, V.FastTween)
+            end, function()
+                V.Tween(Grip, { ImageTransparency = 0.4 }, V.FastTween)
+            end)
         end
 
         V.AutoScaleEnabled = Info.AutoScale ~= false
@@ -622,7 +682,7 @@ return function(V)
         else
             Window:Fit()
         end
-        -- Follow the usable screen area (rotation, resizing the Roblox window).
+
         V:Connect(Gui:GetPropertyChangedSignal("AbsoluteSize"), function()
             if V.AutoScaleEnabled then
                 V:AutoScale()

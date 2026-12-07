@@ -1,9 +1,6 @@
--- Text inputs: name above, a box to type in.
 return function(V)
     local Methods = V.ContainerMethods
 
-    -- Container:AddInput(Flag, { Text, Default, Placeholder, Numeric, Finished = true, Callback })
-    -- Finished = true runs the callback when you press enter / click away, not on every letter.
     function Methods:AddInput(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Input = {

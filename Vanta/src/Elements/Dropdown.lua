@@ -1,14 +1,36 @@
--- Dropdowns: name above, a box with the value and a chevron, a list that opens below.
 return function(V)
     local Methods = V.ContainerMethods
 
     local RowHeight = 28
     local MaxRows = 7
 
-    -- Container:AddDropdown(Flag, { Text, Values, Default, Multi = false, Searchable, AllowNone, Callback })
-    -- Single: Value is a string (or nil). Multi: Value is a list of the picked values.
+    local Players = V.Services.Players
+
+    local function PlayerNames(ExcludeSelf)
+        local Names = {}
+        for _, Player in Players:GetPlayers() do
+            if not (ExcludeSelf and Player == V.LocalPlayer) then
+                table.insert(Names, Player.Name)
+            end
+        end
+        table.sort(Names, function(A, B)
+            return A:lower() < B:lower()
+        end)
+        return Names
+    end
+
     function Methods:AddDropdown(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
+        local PlayerList = Info.SpecialType == "Player" or Info.Players == true
+        if PlayerList then
+            Info.Values = PlayerNames(Info.ExcludeLocalPlayer)
+            if Info.AllowNone == nil then
+                Info.AllowNone = true
+            end
+            if Info.Searchable == nil then
+                Info.Searchable = true
+            end
+        end
         local Dropdown = {
             Text = Info.Text or Info.Name,
             Values = table.clone(Info.Values or Info.Options or {}),
@@ -68,7 +90,6 @@ return function(V)
             Parent = Box,
         })
 
-        --// The list \\--
         local Popup = V.NewPopup(200, 100)
         Popup:SetAttribute("AlignLeft", true)
         V.Padding(Popup, 6)
@@ -144,7 +165,7 @@ return function(V)
             local Count = math.clamp(Shown, 1, MaxRows)
             local ListHeight = Count * RowHeight + (Count - 1) * 2
             List.Size = UDim2.new(1, 0, 0, ListHeight)
-            local Width = math.floor(Box.AbsoluteSize.X / V.Scale) -- popups have their own scale
+            local Width = math.floor(Box.AbsoluteSize.X / V.Scale)
             Popup.Size = UDim2.fromOffset(Width, ListHeight + 12 + (if Search then 34 else 0))
         end
 
@@ -199,9 +220,27 @@ return function(V)
                     Parent = List,
                 })
                 V.Corner(Button, 7)
+                local TextX = 10
+                if PlayerList then
+                    local Player = Players:FindFirstChild(tostring(Value))
+                    local Avatar = V.Create("ImageLabel", {
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        BackgroundColor3 = "ElementHover",
+                        BackgroundTransparency = 0,
+                        Image = if Player
+                            then "rbxthumb://type=AvatarHeadShot&id=" .. tostring(Player.UserId) .. "&w=48&h=48"
+                            else "",
+                        Position = UDim2.new(0, 8, 0.5, 0),
+                        Size = UDim2.fromOffset(20, 20),
+                        ZIndex = 63,
+                        Parent = Button,
+                    })
+                    V.Corner(Avatar, UDim.new(1, 0))
+                    TextX = 36
+                end
                 local RowLabel = V.Create("TextLabel", {
-                    Position = UDim2.fromOffset(10, 0),
-                    Size = UDim2.new(1, -36, 1, 0),
+                    Position = UDim2.fromOffset(TextX, 0),
+                    Size = UDim2.new(1, -TextX - 26, 1, 0),
                     Text = tostring(Value),
                     TextColor3 = "Label",
                     TextSize = 13,
@@ -235,7 +274,6 @@ return function(V)
             Display()
         end
 
-        -- Drops picks that are no longer in Values.
         local function Prune()
             if Dropdown.Multi then
                 for Index = #Dropdown.Value, 1, -1 do
@@ -344,7 +382,6 @@ return function(V)
             Search:GetPropertyChangedSignal("Text"):Connect(Filter)
         end
 
-        -- Default: a value, an index, or a list (multi).
         local Default = Info.Default
         if typeof(Default) == "number" and Dropdown.Values[Default] ~= nil then
             Default = Dropdown.Values[Default]
@@ -356,6 +393,18 @@ return function(V)
         if Dropdown.Disabled then
             Dropdown:SetDisabled(true)
         end
+        if PlayerList then
+            local function Refresh()
+                if Holder.Parent then
+                    Dropdown:SetValues(PlayerNames(Info.ExcludeLocalPlayer))
+                end
+            end
+            V:Connect(Players.PlayerAdded, Refresh)
+            V:Connect(Players.PlayerRemoving, function()
+                task.defer(Refresh)
+            end)
+        end
+
         V.Register(self, Dropdown, Flag, tostring(Dropdown.Text or ""))
         self:Refresh()
         return Dropdown

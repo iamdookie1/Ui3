@@ -1,9 +1,6 @@
--- Buttons: full width, outlined, text in the middle.
 return function(V)
     local Methods = V.ContainerMethods
 
-    -- Container:AddButton("Text", Callback) or AddButton({ Text, Callback, Confirm = true })
-    -- Confirm = true asks for a second click before running.
     function Methods:AddButton(Info, Callback)
         if typeof(Info) ~= "table" then
             Info = { Text = Info, Callback = Callback }
@@ -84,7 +81,7 @@ return function(V)
                 return
             end
             Reset()
-            -- A quick press: the label dips and comes back.
+
             Label.TextTransparency = 0.5
             V.Tween(Label, { TextTransparency = 0 })
             Button:Press()
@@ -98,7 +95,6 @@ return function(V)
         return Button
     end
 
-    -- Container:AddButtonRow({ { Text, Callback }, ... }) - buttons side by side, sharing the width.
     function Methods:AddButtonRow(Buttons)
         local Gap = 8
         local Row = V.Create("Frame", {
@@ -109,7 +105,6 @@ return function(V)
         })
         V.List(Row, Gap, Enum.FillDirection.Horizontal)
 
-        -- The buttons are built into the row as if it were a container.
         local Inner = setmetatable({
             Content = Row,
             Kind = self.Kind,

@@ -1,15 +1,3 @@
---[[
-    Vanta
-    A dark, module-based Roblox UI library. Every part lives in its own file under src/;
-    this loader fetches them in order and puts them together.
-
-        local Vanta = loadstring(game:HttpGet("https://raw.githubusercontent.com/iamdookie1/Ui3/main/Vanta/init.lua"))()
-
-    Load from somewhere else (a fork, a branch) by setting getgenv().VantaSource to the URL of
-    the src/ folder first. In Studio, put the src files as ModuleScripts under a "src" folder
-    next to this script and they're required instead.
-]]
-
 local Vanta = { Version = "1.0.0" }
 
 local getgenv = getgenv or function()
@@ -21,7 +9,6 @@ if Source:sub(-1) ~= "/" then
     Source ..= "/"
 end
 
--- Studio / Rojo: src as ModuleScripts next to this script.
 local LocalSource = typeof(script) == "Instance" and script:FindFirstChild("src")
 
 local function Fetch(Path)
@@ -40,7 +27,6 @@ local function Fetch(Path)
     return Chunk()
 end
 
--- Load order matters: each module can use what the ones before it added.
 local Modules = {
     "Core",
     "Theme",
@@ -54,6 +40,11 @@ local Modules = {
     "Elements/Input",
     "Elements/Keybind",
     "Elements/ColorPicker",
+    "Elements/RangeSlider",
+    "Elements/Progress",
+    "Elements/Log",
+    "Elements/Image",
+    "Elements/Group",
     "Containers",
     "Window",
     "Config",

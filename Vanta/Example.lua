@@ -1,4 +1,3 @@
--- Vanta example: modules (feature cards with a switch and bell) and sections.
 local Vanta = loadstring(game:HttpGet("https://raw.githubusercontent.com/iamdookie1/Ui3/main/Vanta/init.lua"))()
 
 local Window = Vanta:CreateWindow({
@@ -6,16 +5,15 @@ local Window = Vanta:CreateWindow({
 	Subtitle = "Example hub",
 	Size = Vector2.new(920, 640),
 	Keybind = Enum.KeyCode.RightControl,
-	-- Columns = 1,      -- one column of cards instead of two
-	-- AutoScale = false, -- keep 100% size instead of fitting the screen
+
 })
 
 local Player = Window:AddTab("Player", "user")
 local Visuals = Window:AddTab("Visuals", "eye")
 Window:AddSidebarLabel("Other")
 local World = Window:AddTab("World", "globe")
+local Extras = Window:AddTab("Extras", "sparkles")
 
---// Modules: a switch, a bell, and settings that show while it's on \\--
 local Humanoid = function()
 	local Character = game:GetService("Players").LocalPlayer.Character
 	return Character and Character:FindFirstChildOfClass("Humanoid")
@@ -68,10 +66,9 @@ Dance:AddDropdown("DanceEmote", {
 	Values = { "/e dance", "/e dance2", "/e dance3", "/e wave", "/e cheer" },
 	Default = 1,
 })
--- Toggles inside modules get a bell too.
+
 Dance:AddToggle("DanceStopOnMove", { Text = "Stop when moving" })
 
---// Sections: plain titled cards \\--
 local Camera = Visuals:AddSection({ Title = "Camera", Description = "Field of view and zoom", Side = "Left" })
 Camera:AddSlider("CameraFOV", {
 	Text = "Field of view",
@@ -130,12 +127,41 @@ Elements:AddButton({
 	end,
 })
 
--- A key that flips a module.
 local Binds = World:AddSection({ Title = "Binds", Description = "Keys for modules", Side = "Right" })
 Binds:AddKeybind("WalkSpeedKey", { Text = "Walk Speed", Default = "None", Bind = Walk })
 
--- Menu key, scale, notification corner, colors, configs and unload.
+local Targeting = Extras:AddModule("Targeting", {
+	Title = "Targeting",
+	Description = "pick who and how",
+	Side = "Left",
+	AlwaysOpen = true,
+})
+Targeting:AddDropdown("Target", { Text = "Player", SpecialType = "Player", ExcludeLocalPlayer = true })
+Targeting:AddRangeSlider("TargetDistance", { Text = "Distance", Min = 0, Max = 500, Default = { 25, 200 }, Suffix = "m" })
+local Parts = Targeting:AddGroup({ Title = "Body parts" })
+Parts:AddCheckbox("TargetHead", { Text = "Head", Default = true })
+Parts:AddCheckbox("TargetTorso", { Text = "Torso" })
+Parts:AddCheckbox("TargetLimbs", { Text = "Arms and legs" })
+local Advanced = Targeting:AddGroup({ Title = "Advanced", Collapsed = true })
+Advanced:AddSlider("TargetSmoothing", { Text = "Smoothing", Min = 0, Max = 1, Default = 0.4, Increment = 0.05 })
+
+local Farm = Extras:AddSection({ Title = "Progress", Description = "Bars the script fills", Side = "Right" })
+local Quest = Farm:AddProgress("QuestProgress", { Text = "Daily quest", Max = 10, Default = 6, Suffix = "" })
+local Level = Farm:AddProgress("LevelProgress", { Text = "Level 12", Default = 63 })
+Farm:AddButton("Add progress", function()
+	Quest:Increment(1)
+	Level:SetValue(Level.Value + 7)
+end)
+
+local Output = Extras:AddSection({ Title = "Output", Description = "A log with a copy button", Side = "Right" })
+local Log = Output:AddLog({ Text = "Console", Height = 120, Timestamps = true })
+Log:Log("Script loaded")
+Log:Log("Found 12 targets")
+Log:Log("Something went wrong", Color3.fromRGB(255, 110, 110))
+
+local Preview = Extras:AddSection({ Title = "Preview", Description = "Images, thumbnails or 3D models", Side = "Left" })
+Preview:AddImage({ AssetId = 1365767, Height = 130, Caption = "Catalog thumbnail (AssetId)" })
+
 Window:AddSettingsTab({ Title = "Settings", Icon = "settings" })
 
--- Read values anywhere:
 print(Vanta.Flags.WalkSpeedValue.Value, Vanta.Flags.WalkSpeed.Value)

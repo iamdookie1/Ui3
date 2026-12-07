@@ -1,15 +1,13 @@
--- Color pickers: name on the left, a swatch on the right that opens a picker.
 return function(V)
     local Methods = V.ContainerMethods
 
-    local SaturationMap = "rbxassetid://4155801252" -- white -> color, fading to black
+    local SaturationMap = "rbxassetid://4155801252"
     local HueKeys = {}
     for Index = 0, 6 do
         table.insert(HueKeys, ColorSequenceKeypoint.new(Index / 6, Color3.fromHSV((Index / 6) % 1, 1, 1)))
     end
     local HueSequence = ColorSequence.new(HueKeys)
 
-    -- Container:AddColorPicker(Flag, { Text, Default = Color3, Callback })
     function Methods:AddColorPicker(Flag, Info)
         Flag, Info = V.Args(Flag, Info)
         local Picker = {
@@ -50,7 +48,6 @@ return function(V)
         V.Corner(Swatch, 6)
         local SwatchStroke = V.Stroke(Swatch, "ElementStroke")
 
-        --// Picker popup \\--
         local Popup = V.NewPopup(216, 198)
 
         local Field = V.Create("TextButton", {
