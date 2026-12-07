@@ -4,24 +4,24 @@ return function(V)
     local UserInputService = Services.UserInputService
 
     local Shadow = "rbxassetid://5554236805"
-    local TopHeight = 54
+    local TopHeight = 60
 
     V.TabMethods = V.TabMethods or {}
     local TabMethods = V.TabMethods
     -- Later modules (Settings) add window methods here.
     V.WindowMethods = V.WindowMethods or {}
 
-    -- V:CreateWindow({ Title, Subtitle, Size = Vector2.new(700, 500), Keybind = Enum.KeyCode.RightControl,
-    --                  Search = true, SidebarWidth = 158, Columns = 2, AutoScale = true })
+    -- V:CreateWindow({ Title, Subtitle, Size = Vector2.new(920, 640), Keybind = Enum.KeyCode.RightControl,
+    --                  Search = true, SidebarWidth = 200, Columns = 2, AutoScale = true })
     function V:CreateWindow(Info)
         Info = Info or {}
         local Gui = V.GetGui()
 
-        local Size = Info.Size or Vector2.new(700, 500)
+        local Size = Info.Size or Vector2.new(920, 640)
         if typeof(Size) == "UDim2" then
             Size = Vector2.new(Size.X.Offset, Size.Y.Offset)
         end
-        local SidebarWidth = Info.SidebarWidth or 158
+        local SidebarWidth = Info.SidebarWidth or 200
         local ColumnCount = if Info.Columns == 1 then 1 else 2
 
         local Window = {
@@ -44,7 +44,7 @@ return function(V)
             Size = UDim2.fromOffset(Size.X, Size.Y),
             Parent = Gui,
         })
-        V.NewScale(Root)
+        local RootScale = V.NewScale(Root)
         Window.Root = Root
 
         V.Create("ImageLabel", {
@@ -80,8 +80,8 @@ return function(V)
 
         local TitleRow = V.Create("Frame", {
             BackgroundTransparency = 1,
-            Position = UDim2.fromOffset(20, 0),
-            Size = UDim2.new(1, -260, 1, 0),
+            Position = UDim2.fromOffset(22, 0),
+            Size = UDim2.new(1, -310, 1, 0),
             Parent = TopBar,
         })
         local TitleList = V.List(TitleRow, 16, Enum.FillDirection.Horizontal)
@@ -92,7 +92,7 @@ return function(V)
             FontFace = "FontBold",
             Size = UDim2.fromOffset(0, 22),
             Text = Window.Title,
-            TextSize = 17,
+            TextSize = 18,
             Parent = TitleRow,
         })
         local SubtitleLabel = V.Create("TextLabel", {
@@ -111,7 +111,7 @@ return function(V)
             AnchorPoint = Vector2.new(1, 0.5),
             BackgroundColor3 = "Background",
             BackgroundTransparency = 0,
-            Position = UDim2.new(1, -14, 0.5, 0),
+            Position = UDim2.new(1, -16, 0.5, 0),
             Size = UDim2.fromOffset(32, 32),
             Parent = TopBar,
         })
@@ -136,8 +136,8 @@ return function(V)
             local SearchFrame = V.Create("Frame", {
                 AnchorPoint = Vector2.new(1, 0.5),
                 BackgroundColor3 = "Background",
-                Position = UDim2.new(1, -56, 0.5, 0),
-                Size = UDim2.fromOffset(170, 32),
+                Position = UDim2.new(1, -58, 0.5, 0),
+                Size = UDim2.fromOffset(210, 32),
                 Parent = TopBar,
             })
             V.Corner(SearchFrame, 10)
@@ -508,7 +508,7 @@ return function(V)
             Window.Minimized = Value == true
             V.ClosePopup()
             Body.Visible = not Window.Minimized
-            V.Tween(Root, { Size = UDim2.fromOffset(Size.X, if Window.Minimized then TopHeight else Size.Y) })
+            V.Tween(Root, { Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y) })
             if MinimizeIcon then
                 V.SetIcon(MinimizeIcon, if Window.Minimized then "plus" else "minus")
             end
@@ -527,7 +527,20 @@ return function(V)
             end
             V.Toggled = Value == true
             V.ClosePopup()
-            Root.Visible = V.Toggled
+            -- A small zoom in / out instead of popping.
+            if V.Toggled then
+                Root.Visible = true
+                RootScale.Scale = V.Scale * 0.95
+                V.Tween(RootScale, { Scale = V.Scale })
+            else
+                local Shrink = V.Tween(RootScale, { Scale = V.Scale * 0.95 }, V.FastTween)
+                Shrink.Completed:Connect(function()
+                    if not V.Toggled then
+                        Root.Visible = false
+                        RootScale.Scale = V.Scale
+                    end
+                end)
+            end
         end
         Window.Toggle = function(_, Value)
             V:Toggle(Value)
@@ -587,18 +600,30 @@ return function(V)
         end
 
         --// Scale to the screen \\--
+        -- The window is Size when it fits on screen, otherwise as big as fits (pages scroll).
         Window.DesignSize = Size
+        Window.Size = Size
+        function Window:Fit()
+            local Room = (V.ViewportSize() - Vector2.new(24, 24)) / V.Scale
+            Window.Size = Vector2.new(math.floor(math.min(Size.X, Room.X)), math.floor(math.min(Size.Y, Room.Y)))
+            Root.Size = UDim2.fromOffset(Window.Size.X, if Window.Minimized then TopHeight else Window.Size.Y)
+        end
+
         V.AutoScaleEnabled = Info.AutoScale ~= false
         if V.AutoScaleEnabled then
-            V:AutoScale(Size)
+            V:AutoScale()
         elseif Info.Scale then
             V:SetScale(Info.Scale)
+        else
+            Window:Fit()
         end
         local Camera = workspace.CurrentCamera
         if Camera then
             V:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), function()
                 if V.AutoScaleEnabled then
-                    V:AutoScale(Size)
+                    V:AutoScale()
+                else
+                    Window:Fit()
                 end
             end)
         end

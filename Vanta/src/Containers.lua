@@ -38,14 +38,49 @@ return function(V)
         return false
     end
 
-    -- Shows the divider and element area only when there's something to show.
-    function Methods:Refresh()
+    -- The drawer under the header: a divider at the top, the elements below it.
+    local DividerGap = 12 -- header -> divider and divider -> elements
+    local DrawerTween = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+
+    function Methods:DrawerHeight()
+        return DividerGap * 2 + 1 + math.ceil(self.Content.AbsoluteSize.Y / V.Scale) + 2
+    end
+
+    -- Opens the drawer when there's something to show (for modules: while they're on), and
+    -- closes it otherwise. Modules slide; Instant skips the animation.
+    function Methods:Refresh(Instant)
         local Show = HasElements(self.Content)
         if self.Kind == "Module" then
-            Show = Show and (self.Value or self.AlwaysOpen)
+            Show = Show and (self.Value or self.AlwaysOpen) == true
         end
-        self.Divider.Visible = Show
-        self.Content.Visible = Show
+        Instant = Instant or self.Kind ~= "Module"
+
+        if Show == self.Open then
+            if Show and not self.Animating then
+                self.Drawer.Size = UDim2.new(1, 0, 0, self:DrawerHeight())
+            end
+            return
+        end
+        self.Open = Show
+
+        local Target = if Show then self:DrawerHeight() else 0
+        if Instant then
+            self.Animating = false
+            self.Drawer.Size = UDim2.new(1, 0, 0, Target)
+            self.Divider.BackgroundTransparency = if Show then 0 else 1
+            return
+        end
+
+        self.Animating = true
+        V.Tween(self.Divider, { BackgroundTransparency = if Show then 0 else 1 }, DrawerTween)
+        local Slide = V.Tween(self.Drawer, { Size = UDim2.new(1, 0, 0, Target) }, DrawerTween)
+        Slide.Completed:Connect(function()
+            if self.Open == Show then
+                self.Animating = false
+                -- Elements may have changed size while it moved.
+                self.Drawer.Size = UDim2.new(1, 0, 0, if Show then self:DrawerHeight() else 0)
+            end
+        end)
     end
 
     function Methods:SetTitle(Text)
@@ -105,8 +140,8 @@ return function(V)
         })
         V.Corner(Holder, 14)
         Card.Stroke = V.Stroke(Holder)
-        V.Padding(Holder, 14, 14, 16, 16)
-        V.List(Holder, 12)
+        V.Padding(Holder, 16, 14, 18, 18)
+        V.List(Holder, 0)
         Card.Holder = Holder
 
         -- Modules: the whole header is a button that flips the module.
@@ -149,19 +184,32 @@ return function(V)
             Parent = Texts,
         })
 
-        Card.Divider = V.Line(Holder, { LayoutOrder = 1, Visible = false })
-
+        -- Divider + elements live in a clipped drawer that slides open and shut. The elements
+        -- sit 1px in from each side so their borders aren't clipped.
+        Card.Drawer = V.Create("Frame", {
+            BackgroundTransparency = 1,
+            ClipsDescendants = true,
+            LayoutOrder = 1,
+            Size = UDim2.new(1, 0, 0, 0),
+            Parent = Holder,
+        })
+        Card.Divider = V.Line(Card.Drawer, {
+            BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(1, DividerGap),
+            Size = UDim2.new(1, -2, 0, 1),
+        })
         Card.Content = V.Create("Frame", {
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
-            LayoutOrder = 2,
-            Size = UDim2.fromScale(1, 0),
-            Visible = false,
-            Parent = Holder,
+            Position = UDim2.fromOffset(1, DividerGap * 2 + 1),
+            Size = UDim2.new(1, -2, 0, 0),
+            Parent = Card.Drawer,
         })
-        V.List(Card.Content, 10)
+        V.List(Card.Content, 12)
+        Card.Open = false
 
-        -- Elements can come and go (SetVisible, Destroy): keep the divider honest.
+        -- Elements can come and go or change size (SetVisible, Destroy, dropdown text): keep
+        -- the drawer the right height.
         Card.Content.ChildAdded:Connect(function()
             task.defer(function()
                 if Card.Holder.Parent then
@@ -172,6 +220,11 @@ return function(V)
         Card.Content.ChildRemoved:Connect(function()
             if Card.Holder.Parent then
                 Card:Refresh()
+            end
+        end)
+        Card.Content:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+            if Card.Open and not Card.Animating then
+                Card.Drawer.Size = UDim2.new(1, 0, 0, Card:DrawerHeight())
             end
         end)
 
@@ -208,10 +261,10 @@ return function(V)
         Module.Flag = Flag
         Module.Type = "Module"
 
+        -- Bell and switch sit centered on the title + description.
         local Switch = V.Switch(Module.Header)
-        Switch.Track.Position = UDim2.new(1, 0, 0, 10)
         local Bell = V.Bell(Module.Header, Module.Title, Info.Notify)
-        Bell.Button.Position = UDim2.new(1, -48, 0, 10)
+        Bell.Button.Position = UDim2.new(1, -48, 0.5, 0)
         Module.Bell = Bell
 
         function Module:SetValue(Value, Silent)
@@ -219,9 +272,11 @@ return function(V)
             local Changed = Value ~= Module.Value
             Module.Value = Value
             Switch:Set(Value, Silent == "Instant")
-            V.SetThemed(Module.Stroke, "Color", if Value then "StrokeActive" else "Stroke")
-            V.Tween(Module.Stroke, { Thickness = if Value then 1.4 else 1 })
-            Module:Refresh()
+            V.SetThemed(Module.Stroke, "Color", if Value then "StrokeActive" else "Stroke", Silent == "Instant")
+            V.Tween(Module.Stroke, { Thickness = if Value then 1.5 else 1 })
+            -- The description brightens a touch while it's on.
+            V.Tween(Module.DescriptionLabel, { TextTransparency = if Value then 0 else 0.15 })
+            Module:Refresh(Silent == "Instant")
             if Changed and Silent ~= true and Silent ~= "Instant" then
                 Bell:Announce(Value)
                 V:SafeCall(Module.Callback, Value)

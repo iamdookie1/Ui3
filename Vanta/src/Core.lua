@@ -219,12 +219,24 @@ return function(V)
     end
 
     --// Icons: Lucide names (https://lucide.dev), or an asset id \\--
+    -- Tried in order; the first that loads wins.
+    local IconSources = {
+        "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua",
+        "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/main/source.lua",
+    }
     local Icons
-    pcall(function()
-        Icons = loadstring(
-            game:HttpGet("https://raw.githubusercontent.com/mstudio45/lucide-roblox-direct/refs/heads/main/source.lua")
-        )()
-    end)
+    for _, Url in IconSources do
+        local Ok, Result = pcall(function()
+            return loadstring(game:HttpGet(Url))()
+        end)
+        if Ok and typeof(Result) == "table" and Result.GetAsset then
+            Icons = Result
+            break
+        end
+    end
+    if not Icons then
+        warn("[Vanta] couldn't load the icon pack; icons won't show")
+    end
 
     function V.GetIcon(Icon)
         if Icon == nil then

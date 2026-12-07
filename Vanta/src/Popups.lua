@@ -28,14 +28,23 @@ return function(V)
             Scale.Scale = V.Scale
         end
         V.ClosePopup()
+        -- The window shrinks to fit the screen at this scale (its pages scroll).
+        if V.Window and V.Window.Fit then
+            V.Window:Fit()
+        end
     end
 
-    -- Fits a design size on the current screen (never above 1.25x or below 0.6x).
-    function V:AutoScale(DesignSize)
+    function V.ViewportSize()
         local Camera = workspace.CurrentCamera
-        local Viewport = Camera and Camera.ViewportSize or Vector2.new(1920, 1080)
-        local Fit = math.min((Viewport.X - 40) / DesignSize.X, (Viewport.Y - 40) / DesignSize.Y, Viewport.Y / 900)
-        V:SetScale(math.clamp(math.floor(Fit * 20) / 20, 0.6, 1.25))
+        return if Camera then Camera.ViewportSize else Vector2.new(1920, 1080)
+    end
+
+    -- Picks a scale from the screen height: 1x around 900px, up to 1.25x on big screens, and
+    -- never below 0.9x so text stays readable on phones. A window that doesn't fit at that
+    -- scale gets smaller instead of shrinking everything.
+    function V:AutoScale()
+        local Height = V.ViewportSize().Y
+        V:SetScale(math.clamp(math.floor(Height / 900 * 20) / 20, 0.9, 1.25))
     end
 
     --// ScreenGui (made on first use) \\--

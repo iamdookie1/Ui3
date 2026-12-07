@@ -664,4 +664,4 @@ After changing values in `Library.Scheme` directly, call `Library:UpdateColorsUs
 
 - Layout and API based on [Obsidian](https://github.com/deividcomsono/Obsidian) by deivid
 - Theme and style based on [Syde](https://github.com/essencejs/syde)
-- Icons from [lucide](https://lucide.dev/) via [lucide-roblox-direct](https://github.com/mstudio45/lucide-roblox-direct)
+- Icons from [lucide](https://lucide.dev/) via [lucide-roblox-direct](https://github.com/deividcomsono/lucide-roblox-direct)

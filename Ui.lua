@@ -129,12 +129,23 @@ local Assets = {
 }
 
 --// Lucide icons (same module Obsidian uses; sprites are 24x24, so never draw them larger) \\--
+-- The old mstudio45 copy is gone (404); deividcomsono's is the maintained one.
 local Icons
-pcall(function()
-    Icons = loadstring(
-        game:HttpGet("https://raw.githubusercontent.com/mstudio45/lucide-roblox-direct/refs/heads/main/source.lua")
-    )()
-end)
+for _, Url in {
+    "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua",
+    "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/main/source.lua",
+} do
+    local Ok, Result = pcall(function()
+        return loadstring(game:HttpGet(Url))()
+    end)
+    if Ok and typeof(Result) == "table" and Result.GetAsset then
+        Icons = Result
+        break
+    end
+end
+if not Icons then
+    warn("[Ui3] couldn't load the icon pack; icons won't show")
+end
 
 function Library:GetIcon(Icon)
     if Icon == nil then
