@@ -137,7 +137,7 @@ Vanta:SetTheme({ Accent = Color3.fromRGB(130, 170, 255), Card = Color3.fromRGB(2
 Vanta:ResetTheme()
 ```
 
-Keys: `Background`, `Content`, `Card`, `Element`, `ElementHover`, `Selected`, `Stroke`, `ElementStroke`, `StrokeActive`, `Divider`, `Text`, `Label`, `SubText`, `Muted`, `Accent`, `AccentText`, `ToggleOff`, `Knob`, `SliderTrack`, `Font`, `FontBold`.
+Keys: `Background`, `Card`, `Element`, `ElementHover`, `Selected`, `Stroke`, `ElementStroke`, `StrokeActive`, `Divider`, `Text`, `Label`, `SubText`, `Muted`, `Accent`, `AccentText`, `ToggleOff`, `Knob`, `SliderTrack`, `Font`, `FontBold`.
 
 ## Settings tab and configs
 

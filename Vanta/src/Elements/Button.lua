@@ -97,4 +97,38 @@ return function(V)
         self:Refresh()
         return Button
     end
+
+    -- Container:AddButtonRow({ { Text, Callback }, ... }) - buttons side by side, sharing the width.
+    function Methods:AddButtonRow(Buttons)
+        local Gap = 8
+        local Row = V.Create("Frame", {
+            BackgroundTransparency = 1,
+            LayoutOrder = self:NextOrder(),
+            Size = UDim2.new(1, 0, 0, 34),
+            Parent = self.Content,
+        })
+        V.List(Row, Gap, Enum.FillDirection.Horizontal)
+
+        -- The buttons are built into the row as if it were a container.
+        local Inner = setmetatable({
+            Content = Row,
+            Kind = self.Kind,
+            Order = 0,
+            SearchText = self.SearchText,
+            Refresh = function() end,
+        }, { __index = Methods })
+
+        local Count = #Buttons
+        local Made = {}
+        for _, Info in Buttons do
+            local Button = Inner:AddButton(Info)
+            Button.Holder.Size = UDim2.new(1 / Count, -Gap * (Count - 1) / Count, 1, 0)
+            table.insert(Made, Button)
+        end
+
+        local Group = { Holder = Row, Buttons = Made, Type = "ButtonRow" }
+        V.Register(self, Group)
+        self:Refresh()
+        return Group
+    end
 end

@@ -188,8 +188,10 @@ return function(V)
         V.List(Sidebar, 4)
         V.Line(Body, { Position = UDim2.fromOffset(SidebarWidth, 0), Size = UDim2.new(0, 1, 1, 0) })
 
+        -- Transparent: a filled frame here would poke out past the window's rounded corner
+        -- (Roblox clipping is square).
         local Pages = V.Create("Frame", {
-            BackgroundColor3 = "Content",
+            BackgroundTransparency = 1,
             ClipsDescendants = true,
             Position = UDim2.fromOffset(SidebarWidth + 1, 0),
             Size = UDim2.new(1, -SidebarWidth - 1, 1, 0),
@@ -566,10 +568,12 @@ return function(V)
 
         -- Phones: a small round button that opens and closes the window. Drag it to move it.
         if V.IsMobile or Info.ToggleButton then
+            -- Top center: the empty middle of the window's top bar, so it never covers anything.
             local Toggle = V.Create("TextButton", {
+                AnchorPoint = Vector2.new(0.5, 0),
                 BackgroundColor3 = "Background",
                 BackgroundTransparency = 0,
-                Position = UDim2.fromOffset(16, 16),
+                Position = UDim2.new(0.5, 0, 0, 8),
                 Size = UDim2.fromOffset(44, 44),
                 Parent = Gui,
             })
@@ -591,7 +595,7 @@ return function(V)
                 if Delta.Magnitude > 4 then
                     Moved = true
                 end
-                Toggle.Position = UDim2.fromOffset(StartPosition.X.Offset + Delta.X, StartPosition.Y.Offset + Delta.Y)
+                Toggle.Position = StartPosition + UDim2.fromOffset(Delta.X, Delta.Y)
             end, function()
                 if not Moved then
                     V:Toggle()
