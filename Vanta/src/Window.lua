@@ -176,8 +176,14 @@ return function(V)
             Size = UDim2.new(0, SidebarWidth, 1, 0),
             Parent = Body,
         })
-        V.Padding(Sidebar, 14, 14, 12, 12)
-        V.List(Sidebar, 4)
+        local SidebarList = V.Create("Frame", {
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 0),
+            Parent = Sidebar,
+        })
+        V.Padding(SidebarList, 14, 14, 12, 12)
+        V.List(SidebarList, 4)
         local SidebarLine = V.Line(Body, { Position = UDim2.fromOffset(SidebarWidth, 0), Size = UDim2.new(0, 1, 1, 0) })
 
         local Pages = V.Create("Frame", {
@@ -242,7 +248,7 @@ return function(V)
                 TextSize = 11,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextYAlignment = Enum.TextYAlignment.Bottom,
-                Parent = Sidebar,
+                Parent = SidebarList,
             })
             V.Padding(Label, 0, 4, 6, 0)
             return Label
@@ -264,7 +270,7 @@ return function(V)
             local Button = V.Create("TextButton", {
                 LayoutOrder = NextSidebarOrder(),
                 Size = UDim2.new(1, 0, 0, 38),
-                Parent = Sidebar,
+                Parent = SidebarList,
             })
 
             local Fill = V.Create("Frame", {
@@ -318,12 +324,18 @@ return function(V)
                 Visible = false,
                 Parent = Pages,
             })
-            V.Padding(Page, 16, 16, 16, 16)
-            local Columns = V.Create("Frame", {
+            local PageInner = V.Create("Frame", {
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundTransparency = 1,
                 Size = UDim2.fromScale(1, 0),
                 Parent = Page,
+            })
+            V.Padding(PageInner, 16, 16, 16, 16)
+            local Columns = V.Create("Frame", {
+                AutomaticSize = Enum.AutomaticSize.Y,
+                BackgroundTransparency = 1,
+                Size = UDim2.fromScale(1, 0),
+                Parent = PageInner,
             })
             V.List(Columns, 14, Enum.FillDirection.Horizontal)
 
