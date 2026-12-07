@@ -4,6 +4,9 @@ A Roblox UI library that combines **Obsidian's layout and API** with **Syde's st
 
 If you've used Obsidian (or Linoria), you already know how to use this. Most scripts carry over with few or no changes.
 
+
+> **Also in this repo: [Vanta](Vanta/)**, a second library built from small files instead of one big one, with feature "modules" (cards with their own switch, bell and settings).
+
 ## Features
 
 - **3 layouts** players can switch between in settings: Modern, Classic and Compact
