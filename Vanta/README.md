@@ -172,9 +172,9 @@ This adds a tab with the menu key, fit-to-screen and scale, notification corner,
 
 ### Config folders
 
-Configs are JSON files in `Vanta/<hub>/<folder>/`. `<hub>` is the window title, and `<folder>` defaults to the current game's name (from its place id), so every game has its own configs and its own autoload.
+Configs are JSON files in `Vanta/<hub>/<folder>/`. `<hub>` is the window title. `<folder>` defaults to the game's name the first time you run the script there, and that name is then saved for the game (by its GameId, which never changes), so renaming the game never moves your configs. Every game has its own configs and its own autoload.
 
-In the settings tab, the **Folder** dropdown switches folders, and the **Folders** group creates a new one, jumps back to this game's folder, or deletes the current one. The folder you pick is remembered per game (in `Vanta/<hub>/games/<place id>.txt`), so autoload reads from it the next time you run the script in that game.
+In the settings tab, the **Folder** dropdown switches folders, and the **Folders** group creates a new one, jumps back to this game's folder, or deletes the current one. The folder you pick is remembered per game (in `Vanta/<hub>/games/<GameId>.txt`), so autoload reads from it the next time you run the script in that game.
 
 Scripts can choose these too:
 
