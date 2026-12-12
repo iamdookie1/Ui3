@@ -4,7 +4,7 @@ return function(V)
     end
 
     local Services = {}
-    for _, Name in { "Players", "RunService", "TweenService", "UserInputService", "HttpService", "CoreGui", "TextService", "GuiService" } do
+    for _, Name in { "Players", "RunService", "TweenService", "UserInputService", "HttpService", "CoreGui", "TextService", "GuiService", "MarketplaceService" } do
         Services[Name] = cloneref(game:GetService(Name))
     end
     V.Services = Services

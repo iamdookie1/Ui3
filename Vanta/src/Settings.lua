@@ -13,7 +13,13 @@ return function(V)
         Info = Info or {}
         local Window = self
         local Tab = Window:AddTab(Info.Title or "Settings", Info.Icon or "settings")
-        V:SetConfigFolder(Window.Title)
+        V:SetConfigRoot(Info.ConfigRoot or Window.ConfigRoot or Window.Title)
+        local FixedFolder = Info.ConfigFolder or Window.ConfigFolder
+        if FixedFolder then
+            V:SetConfigFolder(FixedFolder, false)
+        else
+            V:UseGameFolder()
+        end
 
         local Interface = Tab:AddSection({ Title = "Interface", Description = "Opening and sizing the window", Side = "Left" })
         Interface:AddKeybind("Vanta_MenuKey", {
@@ -95,10 +101,78 @@ return function(V)
         if not V.HasFiles() then
             Configs:AddLabel({ Text = "Your executor can't save files, so configs are off.", Color = "SubText" })
         else
-            V:IgnoreFlag("Vanta_ConfigName", "Vanta_ConfigList")
+            V:IgnoreFlag("Vanta_ConfigName", "Vanta_ConfigList", "Vanta_ConfigFolder", "Vanta_NewFolder")
+            local FolderList, PathLabel, List, AutoloadLabel
+
+            local function Sync()
+                if not (FolderList and PathLabel and List and AutoloadLabel) then
+                    return
+                end
+                FolderList:SetValues(V:GetConfigFolders())
+                FolderList:SetValue(V.ConfigFolderName, true)
+                PathLabel:SetText("Saved in " .. V.ConfigFolder)
+                List:SetValues(V:GetConfigs())
+                AutoloadLabel:SetText("Autoload: " .. (V:GetAutoload() or "none"))
+            end
+            V:OnConfigFolderChanged(Sync)
+
+            FolderList = Configs:AddDropdown("Vanta_ConfigFolder", {
+                Text = "Folder",
+                Values = V:GetConfigFolders(),
+                Default = V.ConfigFolderName,
+                Callback = function(Name)
+                    if Name and Name ~= V.ConfigFolderName then
+                        V:SetConfigFolder(Name)
+                        V:Notify({ Title = "Configs", Content = "Using the " .. Name .. " folder.", Duration = 2 })
+                    end
+                end,
+            })
+            PathLabel = Configs:AddLabel({ Text = "Saved in " .. V.ConfigFolder, Color = "SubText" })
+
+            local Folders = Configs:AddGroup({ Title = "Folders", Collapsed = true })
+            local NewFolder = Folders:AddInput("Vanta_NewFolder", { Text = "New folder", Placeholder = "game or profile name" })
+
+            local function UseFolder(Name)
+                V:SetConfigFolder(Name)
+            end
+
+            Folders:AddButtonRow({
+                {
+                    Text = "Create",
+                    Callback = function()
+                        local Name = NewFolder.Value
+                        if V:CreateConfigFolder(Name) then
+                            UseFolder(Name)
+                            NewFolder:SetValue("", true)
+                            V:Notify({ Title = "Configs", Content = "Created the " .. V.ConfigFolderName .. " folder.", Duration = 2 })
+                        else
+                            V:Notify({ Title = "Configs", Content = "Type a folder name first.", Duration = 3 })
+                        end
+                    end,
+                },
+                {
+                    Text = "This game",
+                    Callback = function()
+                        UseFolder(V:GetGameFolderName())
+                    end,
+                },
+            })
+            if typeof(delfolder) == "function" then
+                Folders:AddButton({
+                    Text = "Delete this folder",
+                    Confirm = true,
+                    Callback = function()
+                        local Name = V.ConfigFolderName
+                        if V:DeleteConfigFolder(Name) then
+                            V:Notify({ Title = "Configs", Content = "Deleted the " .. Name .. " folder.", Duration = 2 })
+                        end
+                    end,
+                })
+            end
+
             local NameBox = Configs:AddInput("Vanta_ConfigName", { Text = "Name", Placeholder = "my config" })
-            local List = Configs:AddDropdown("Vanta_ConfigList", { Text = "Saved configs", Values = V:GetConfigs(), AllowNone = true })
-            local AutoloadLabel = Configs:AddLabel({ Text = "", Color = "SubText" })
+            List = Configs:AddDropdown("Vanta_ConfigList", { Text = "Saved configs", Values = V:GetConfigs(), AllowNone = true })
+            AutoloadLabel = Configs:AddLabel({ Text = "", Color = "SubText" })
 
             local function RefreshAutoload()
                 AutoloadLabel:SetText("Autoload: " .. (V:GetAutoload() or "none"))

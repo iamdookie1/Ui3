@@ -168,9 +168,27 @@ Keys: `Background`, `Card`, `Element`, `ElementHover`, `Selected`, `Stroke`, `El
 Window:AddSettingsTab({ Title = "Settings", Icon = "settings" })
 ```
 
-This adds a tab with the menu key, fit-to-screen and scale, notification corner, color pickers (saved in configs), configs (save, load, delete, autoload) and unload. It also loads the autoload config. Elements created later still get their saved values.
+This adds a tab with the menu key, fit-to-screen and scale, notification corner, color pickers (saved in configs), configs (folder, save, load, delete, autoload) and unload. It also loads the autoload config. Elements created later still get their saved values.
 
-Configs are JSON files in `Vanta/<window title>/`. You can also use them directly:
+### Config folders
+
+Configs are JSON files in `Vanta/<hub>/<folder>/`. `<hub>` is the window title, and `<folder>` defaults to the current game's name (from its place id), so every game has its own configs and its own autoload.
+
+In the settings tab, the **Folder** dropdown switches folders, and the **Folders** group creates a new one, jumps back to this game's folder, or deletes the current one. The folder you pick is remembered per game (in `Vanta/<hub>/games/<place id>.txt`), so autoload reads from it the next time you run the script in that game.
+
+Scripts can choose these too:
+
+```lua
+Vanta:CreateWindow({ Title = "My Hub", ConfigRoot = "MyHub", ConfigFolder = "Main" }) -- fixed folder, no per-game default
+Vanta:SetConfigFolder("Blade Ball")  -- switch (and remember it for this game)
+Vanta:CreateConfigFolder("Alt account")
+Vanta:DeleteConfigFolder("Old")
+Vanta:GetConfigFolders()
+Vanta:UseGameFolder()                -- back to the remembered / default folder for this game
+print(Vanta.ConfigFolder)            -- "Vanta/My Hub/Da Hood"
+```
+
+Using configs directly:
 
 ```lua
 Vanta:SaveConfig("main")
