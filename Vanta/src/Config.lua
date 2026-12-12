@@ -54,8 +54,30 @@ return function(V)
         return tonumber(game.PlaceId) or 0
     end
 
-    local function GamesPath()
-        return V.ConfigRoot .. "/games/" .. tostring(PlaceId()) .. ".txt"
+    local function GameKey()
+        local Id = tonumber(game.GameId) or 0
+        return if Id ~= 0 then Id else PlaceId()
+    end
+
+    local function GamesPath(Suffix)
+        return V.ConfigRoot .. "/games/" .. tostring(GameKey()) .. (Suffix or "") .. ".txt"
+    end
+
+    local function ReadName(Path)
+        if HasFiles() and isfile(Path) then
+            local Name = Clean(readfile(Path))
+            if Name ~= "" then
+                return Name
+            end
+        end
+        return nil
+    end
+
+    local function WriteName(Path, Name)
+        if HasFiles() then
+            EnsurePath(V.ConfigRoot .. "/games")
+            pcall(writefile, Path, Name)
+        end
     end
 
     function V:SetConfigRoot(Name)
@@ -65,15 +87,24 @@ return function(V)
     end
 
     function V:GetGameFolderName()
-        local Id = PlaceId()
-        if Id == 0 then
-            return "Studio"
+        local Saved = ReadName(GamesPath(".default"))
+        if Saved then
+            return Saved
         end
-        local Ok, Info = pcall(function()
-            return V.Services.MarketplaceService:GetProductInfo(Id)
-        end)
-        local Name = if Ok and typeof(Info) == "table" then Clean(Info.Name) else ""
-        return if Name ~= "" then Name else "Place " .. tostring(Id)
+        local Name
+        if PlaceId() == 0 then
+            Name = "Studio"
+        else
+            local Ok, Info = pcall(function()
+                return V.Services.MarketplaceService:GetProductInfo(PlaceId())
+            end)
+            Name = if Ok and typeof(Info) == "table" then Clean(Info.Name) else ""
+            if Name == "" then
+                Name = "Game " .. tostring(GameKey())
+            end
+        end
+        WriteName(GamesPath(".default"), Name)
+        return Name
     end
 
     function V:SetConfigFolder(Name, Remember)
@@ -86,8 +117,7 @@ return function(V)
         if HasFiles() then
             EnsureFolder()
             if Remember ~= false then
-                EnsurePath(V.ConfigRoot .. "/games")
-                pcall(writefile, GamesPath(), Name)
+                WriteName(GamesPath(), Name)
             end
         end
         FoldersChanged()
@@ -95,14 +125,10 @@ return function(V)
     end
 
     function V:UseGameFolder()
-        local Name
-        if HasFiles() and isfile(GamesPath()) then
-            Name = Clean(readfile(GamesPath()))
-        end
-        if not Name or Name == "" then
-            Name = V:GetGameFolderName()
-        end
-        V:SetConfigFolder(Name, false)
+        local Name = ReadName(GamesPath())
+            or ReadName(V.ConfigRoot .. "/games/" .. tostring(PlaceId()) .. ".txt")
+            or V:GetGameFolderName()
+        V:SetConfigFolder(Name)
         return Name
     end
 
