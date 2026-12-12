@@ -28,6 +28,8 @@ return function(V)
             ActiveTab = nil,
             Minimized = false,
             Keybind = Info.Keybind or Enum.KeyCode.RightControl,
+            ConfigRoot = Info.ConfigRoot,
+            ConfigFolder = Info.ConfigFolder,
             Query = "",
         }
         setmetatable(Window, { __index = V.WindowMethods })

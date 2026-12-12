@@ -1,8 +1,21 @@
 return function(V)
     local HttpService = V.Services.HttpService
 
-    V.ConfigFolder = "Vanta/Default"
+    V.ConfigRoot = "Vanta/Default"
+    V.ConfigFolderName = "Default"
+    V.ConfigFolder = "Vanta/Default/Default"
     V.IgnoreFlags = {}
+    V.ConfigFolderCallbacks = {}
+
+    local function FoldersChanged()
+        for _, Callback in V.ConfigFolderCallbacks do
+            V:SafeCall(Callback)
+        end
+    end
+
+    function V:OnConfigFolderChanged(Callback)
+        table.insert(V.ConfigFolderCallbacks, Callback)
+    end
     V.PendingConfig = {}
 
     local function HasFiles()
@@ -19,9 +32,9 @@ return function(V)
         return (tostring(Name or ""):gsub("[^%w%s%-_%.]", ""):gsub("^%s+", ""):gsub("%s+$", ""))
     end
 
-    local function EnsureFolder()
+    local function EnsurePath(Full)
         local Path = ""
-        for Part in V.ConfigFolder:gmatch("[^/]+") do
+        for Part in Full:gmatch("[^/]+") do
             Path = if Path == "" then Part else Path .. "/" .. Part
             if not isfolder(Path) then
                 makefolder(Path)
@@ -29,12 +42,118 @@ return function(V)
         end
     end
 
+    local function EnsureFolder()
+        EnsurePath(V.ConfigFolder)
+    end
+
     local function PathOf(Name)
         return V.ConfigFolder .. "/" .. Name .. ".json"
     end
 
-    function V:SetConfigFolder(Name)
-        V.ConfigFolder = "Vanta/" .. Clean(Name)
+    local function PlaceId()
+        return tonumber(game.PlaceId) or 0
+    end
+
+    local function GamesPath()
+        return V.ConfigRoot .. "/games/" .. tostring(PlaceId()) .. ".txt"
+    end
+
+    function V:SetConfigRoot(Name)
+        Name = Clean(Name)
+        V.ConfigRoot = "Vanta/" .. (if Name ~= "" then Name else "Default")
+        V.ConfigFolder = V.ConfigRoot .. "/" .. V.ConfigFolderName
+    end
+
+    function V:GetGameFolderName()
+        local Id = PlaceId()
+        if Id == 0 then
+            return "Studio"
+        end
+        local Ok, Info = pcall(function()
+            return V.Services.MarketplaceService:GetProductInfo(Id)
+        end)
+        local Name = if Ok and typeof(Info) == "table" then Clean(Info.Name) else ""
+        return if Name ~= "" then Name else "Place " .. tostring(Id)
+    end
+
+    function V:SetConfigFolder(Name, Remember)
+        Name = Clean(Name)
+        if Name == "" then
+            return false
+        end
+        V.ConfigFolderName = Name
+        V.ConfigFolder = V.ConfigRoot .. "/" .. Name
+        if HasFiles() then
+            EnsureFolder()
+            if Remember ~= false then
+                EnsurePath(V.ConfigRoot .. "/games")
+                pcall(writefile, GamesPath(), Name)
+            end
+        end
+        FoldersChanged()
+        return true
+    end
+
+    function V:UseGameFolder()
+        local Name
+        if HasFiles() and isfile(GamesPath()) then
+            Name = Clean(readfile(GamesPath()))
+        end
+        if not Name or Name == "" then
+            Name = V:GetGameFolderName()
+        end
+        V:SetConfigFolder(Name, false)
+        return Name
+    end
+
+    function V:GetConfigFolders()
+        local Names = {}
+        if not HasFiles() then
+            return { V.ConfigFolderName }
+        end
+        EnsurePath(V.ConfigRoot)
+        for _, Entry in listfiles(V.ConfigRoot) do
+            local Path = tostring(Entry):gsub("\\", "/")
+            local Name = Path:match("([^/]+)$")
+            if Name and Name ~= "games" and isfolder(V.ConfigRoot .. "/" .. Name) then
+                table.insert(Names, Name)
+            end
+        end
+        if not table.find(Names, V.ConfigFolderName) then
+            table.insert(Names, V.ConfigFolderName)
+        end
+        table.sort(Names, function(A, B)
+            return A:lower() < B:lower()
+        end)
+        return Names
+    end
+
+    function V:CreateConfigFolder(Name)
+        Name = Clean(Name)
+        if Name == "" or Name == "games" or not HasFiles() then
+            return false
+        end
+        EnsurePath(V.ConfigRoot .. "/" .. Name)
+        FoldersChanged()
+        return true
+    end
+
+    function V:DeleteConfigFolder(Name)
+        Name = Clean(Name)
+        if Name == "" or typeof(delfolder) ~= "function" or not HasFiles() then
+            return false
+        end
+        local Path = V.ConfigRoot .. "/" .. Name
+        if not isfolder(Path) then
+            return false
+        end
+        delfolder(Path)
+        if Name == V.ConfigFolderName then
+            V:SetConfigFolder(V:GetGameFolderName())
+        else
+            FoldersChanged()
+        end
+        return true
     end
 
     function V:IgnoreFlag(...)
